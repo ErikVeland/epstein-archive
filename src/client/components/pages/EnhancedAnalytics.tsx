@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, NativeSelect, SearchField, Surface, Skeleton } from '@client/design-system/lib';
 import { AnimatedSegmentedControl } from '../common/AnimatedSegmentedControl';
 import { EmptyCorpus } from '../common/EmptyCorpus';
 import { InteractiveEntityMap } from '../visualizations/InteractiveEntityMap';
+import { NetworkPage } from '@client/app/lazyRoutes';
 import { analyticsPeopleSchema, analyticsPeersSchema } from '@shared/contracts/analyticsPeople';
 import {
   analyticsCoverageSchema,
@@ -43,7 +44,18 @@ function CountBars({
 }
 
 export function EnhancedAnalytics() {
-  const [tab, setTab] = useState<'people' | 'coverage' | 'places'>('people');
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view');
+  const tab = view === 'people' || view === 'coverage' || view === 'places' ? view : 'connections';
+
+  function setTab(nextTab: 'connections' | 'people' | 'coverage' | 'places') {
+    if (tab === nextTab && view === nextTab) return;
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('view', nextTab);
+      return next;
+    });
+  }
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState('vip');
   const [page, setPage] = useState(0);
@@ -52,6 +64,7 @@ export function EnhancedAnalytics() {
   const [logarithmic, setLogarithmic] = useState(true);
   const people = useQuery({
     queryKey: ['analytics-people'],
+    enabled: tab === 'people',
     queryFn: async ({ signal }) =>
       analyticsPeopleSchema.parse(await readJson('/api/analytics/people', signal)),
     staleTime: 60000,
@@ -108,12 +121,19 @@ export function EnhancedAnalytics() {
         value={tab}
         onChange={setTab}
         ariaLabel="Analytics view"
+        itemClassName={s.analyticsTab}
         options={[
+          { value: 'connections', label: 'Connection map', icon: 'Network' },
           { value: 'people', label: 'People', icon: 'Users' },
           { value: 'coverage', label: 'Coverage', icon: 'FileText' },
           { value: 'places', label: 'Places', icon: 'MapPin' },
         ]}
       />
+      {tab === 'connections' && (
+        <React.Suspense fallback={<Skeleton height={440} aria-label="Loading connection map" />}>
+          <NetworkPage />
+        </React.Suspense>
+      )}
       {tab === 'people' && (
         <>
           <div className={s.toolbar}>
@@ -443,11 +463,7 @@ export function EnhancedAnalytics() {
             Coordinates are not proof that a person visited a place. Airport records are labelled
             separately when entity coordinates are unavailable.
           </p>
-          <InteractiveEntityMap
-            onEntitySelect={(id) => {
-              window.location.assign(`/entity/${id}`);
-            }}
-          />
+          <InteractiveEntityMap />
           <div className={s.toolbar}>
             <Link to="/flights">Inspect flight records →</Link>
             <Link to="/properties">Inspect property records →</Link>

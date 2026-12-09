@@ -15,11 +15,6 @@
   margin-bottom: var(--space-3);
 }
 
-.heroDescription {
-  font-size: 1.125rem;
-  letter-spacing: 0.04em;
-}
-
 .classicSection {
   margin-top: var(--space-12);
   margin-bottom: var(--space-8);

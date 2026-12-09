@@ -16,6 +16,7 @@ interface EntityNode {
   id: string | number;
   name: string;
   role?: string;
+  roleGroup?: string;
   type?: string;
   riskLevel?: number;
   risk?: number;
@@ -46,6 +47,8 @@ interface NetworkGraphProps {
   onEdgeClick?: (edge: Relationship) => void;
   nodeRiskActions?: React.ReactNode;
   highlightedNodeIds?: string[];
+  evidenceMode?: boolean;
+  evidenceFocusId?: string;
 }
 
 interface Point {
@@ -59,8 +62,57 @@ interface GraphNode extends ServiceGraphNode {
   vx: number;
   vy: number;
   radius: number;
+  roleGroup?: string;
   connectionCount: number;
   photoUrl?: string;
+}
+
+function layoutEvidenceNodes(nodes: GraphNode[], focusId?: string) {
+  const center = nodes.find((node) => node.id === focusId) ?? nodes[0];
+  if (!center) return [];
+
+  const neighbors = nodes.filter((node) => node.id !== center.id);
+  if (neighbors.some((node) => node.roleGroup)) {
+    const groups = new Map<string, GraphNode[]>();
+    for (const node of neighbors) {
+      const name = node.roleGroup ?? '';
+      const group = groups.get(name);
+      if (group) group.push(node);
+      else groups.set(name, [node]);
+    }
+    const steps = neighbors.length + groups.size;
+    let position = 0;
+    const nodesByRole = [...groups.values()].flatMap((group) => {
+      position += 0.5;
+      const placed = group.map((node, index) => {
+        const angle = (position++ * 2 * Math.PI) / steps - Math.PI / 2;
+        const radius = group.length > 2 && index % 2 ? 31 : 40;
+        return { ...node, x: 50 + radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
+      });
+      position += 0.5;
+      return placed;
+    });
+    return [{ ...center, x: 50, y: 50 }, ...nodesByRole];
+  }
+
+  const innerCount = neighbors.length > 12 ? Math.min(10, Math.floor(neighbors.length / 2)) : 0;
+  const rings = [
+    { nodes: neighbors.slice(0, innerCount), radius: 21, offset: Math.PI / 3 },
+    { nodes: neighbors.slice(innerCount), radius: 39, offset: 0 },
+  ];
+  return [
+    { ...center, x: 50, y: 50 },
+    ...rings.flatMap((ring) =>
+      ring.nodes.map((node, index) => {
+        const angle = (index * 2 * Math.PI) / ring.nodes.length - Math.PI / 2 + ring.offset;
+        return {
+          ...node,
+          x: 50 + ring.radius * Math.cos(angle),
+          y: 50 + ring.radius * Math.sin(angle),
+        };
+      }),
+    ),
+  ];
 }
 
 const SIGNAL_EDGE_COLORS: Record<string, string> = {
@@ -138,6 +190,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   onEdgeClick,
   nodeRiskActions,
   highlightedNodeIds = [],
+  evidenceMode = false,
+  evidenceFocusId,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [nodes, setNodes] = useState<GraphNode[]>([]);
@@ -201,6 +255,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
   // Track modifier keys (Shift or Alt for forced node dragging) and Space for pan mode
   useEffect(() => {
+    if (evidenceMode) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.shiftKey || e.altKey) setModifierKeyPressed(true);
       if (e.key === ' ') {
@@ -218,7 +273,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [transform, reportZoomLevel]);
+  }, [transform, reportZoomLevel, evidenceMode]);
 
   // Compute max values for sliders
   const maxSeverityInData = useMemo(
@@ -254,6 +309,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         id: String(e.id),
         label: String(e.name || node.label || 'Unknown'),
         type: e.type || node.primaryRole || 'person',
+        roleGroup: e.roleGroup,
         risk: e.riskLevel || node.risk || e.risk || 0,
         connectionCount: e.connectionCount || 0,
         photoUrl: e.photoUrl || node.image,
@@ -266,9 +322,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       .sort((a, b) => b.risk - a.risk || (b.connectionCount || 0) - (a.connectionCount || 0))
       .slice(0, maxNodes);
 
-    // 2. Compute Layout (Deterministic)
-    // Use 100x100 space to match SVG viewBox
-    const layoutNodes = GraphService.computeSpiralLayout(uniqueNodes, 100, 100).map((n) => {
+    const positions = evidenceMode
+      ? layoutEvidenceNodes(uniqueNodes, evidenceFocusId)
+      : GraphService.computeSpiralLayout(uniqueNodes, 100, 100);
+
+    const layoutNodes = positions.map((n) => {
       return {
         ...n,
         x: n.x || 0,
@@ -286,7 +344,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
     setNodes(layoutNodes);
     useWorkerRef.current = layoutNodes.length > 40;
-  }, [entities, maxNodes, extraNodes]);
+  }, [entities, maxNodes, extraNodes, evidenceMode, evidenceFocusId]);
 
   // Filtered nodes based on sliders
   const filteredNodes = useMemo(() => {
@@ -416,7 +474,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
   // Physics simulation
   useEffect(() => {
-    if (nodes.length === 0) return;
+    if (nodes.length === 0 || evidenceMode) return;
 
     if (useWorkerRef.current && typeof Worker !== 'undefined') {
       try {
@@ -463,7 +521,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       clearTimeout(timeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nodes is used but nodes.length prevents unnecessary re-runs
-  }, [nodes.length, draggedNode]);
+  }, [nodes.length, draggedNode, evidenceMode]);
 
   // Update worker when node is dragged
   useEffect(() => {
@@ -508,8 +566,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
   // Pan/Zoom handlers
   const handleWheel = (e: React.WheelEvent) => {
+    if (!svgRef.current || (evidenceMode && !e.ctrlKey && !e.metaKey)) return;
     e.preventDefault();
-    if (!svgRef.current) return;
 
     const scaleFactor = 1.1;
     const direction = e.deltaY < 0 ? 1 : -1;
@@ -662,35 +720,62 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   );
 
   return (
-    <div className={`${styles.root} ${styles.rootPanel} ${spacePressed ? styles.panMode : ''}`}>
+    <div
+      className={cn(
+        styles.root,
+        styles.rootPanel,
+        spacePressed && styles.panMode,
+        evidenceMode && styles.evidenceMap,
+      )}
+    >
       {/* Controls */}
       <div className={styles.controls}>
-        <Button variant="ghost" size="sm" onClick={zoomIn} className={styles.controlButton}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={zoomIn}
+          aria-label="Zoom in"
+          className={styles.controlButton}
+        >
           <Icon name="ZoomIn" className={styles.controlIcon} />
-        </Button>
-        <Button variant="ghost" size="sm" onClick={zoomOut} className={styles.controlButton}>
-          <Icon name="ZoomOut" className={styles.controlIcon} />
-        </Button>
-        <Button variant="ghost" size="sm" onClick={resetView} className={styles.controlButton}>
-          <Icon name="RefreshCw" className={styles.controlIcon} />
         </Button>
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => {
-            setShowFilters(!showFilters);
-            setHasInteractedWithFilter(true);
-          }}
-          className={cn(
-            styles.controlButton,
-            styles.filterButton,
-            showFilters && styles.filterButtonActive,
-          )}
+          onClick={zoomOut}
+          aria-label="Zoom out"
+          className={styles.controlButton}
         >
-          <Icon name="Filter" className={styles.controlIcon} />
-          {!hasInteractedWithFilter && !showFilters && <span className={styles.filterPing} />}
-          {!hasInteractedWithFilter && !showFilters && <span className={styles.filterDot} />}
+          <Icon name="ZoomOut" className={styles.controlIcon} />
         </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={resetView}
+          aria-label="Reset map view"
+          className={styles.controlButton}
+        >
+          <Icon name="RefreshCw" className={styles.controlIcon} />
+        </Button>
+        {!evidenceMode && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setShowFilters(!showFilters);
+              setHasInteractedWithFilter(true);
+            }}
+            className={cn(
+              styles.controlButton,
+              styles.filterButton,
+              showFilters && styles.filterButtonActive,
+            )}
+          >
+            <Icon name="Filter" className={styles.controlIcon} />
+            {!hasInteractedWithFilter && !showFilters && <span className={styles.filterPing} />}
+            {!hasInteractedWithFilter && !showFilters && <span className={styles.filterDot} />}
+          </Button>
+        )}
       </div>
 
       {/* Hover Tooltip */}
@@ -706,7 +791,9 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           <div>
             <span className={styles.tooltipLabel}>{hoveredNode}</span>
             <span className={styles.tooltipType}>
-              {nodes.find((n) => n.label === hoveredNode)?.type || 'Entity'}
+              {nodes.find((n) => n.label === hoveredNode)?.roleGroup ||
+                nodes.find((n) => n.label === hoveredNode)?.type ||
+                'Entity'}
             </span>
           </div>
         </div>
@@ -796,82 +883,92 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       )}
 
       {/* Legend */}
-      <div className={`${styles.legend} ${styles.legendInteractive}`}>
-        <div className={styles.legendHeader}>
-          <p className={styles.legendTitle}>Node Risk</p>
-          {nodeRiskActions ? <div className={styles.legendActions}>{nodeRiskActions}</div> : null}
+      {!evidenceMode && (
+        <div className={`${styles.legend} ${styles.legendInteractive}`}>
+          <div className={styles.legendHeader}>
+            <p className={styles.legendTitle}>Node Risk</p>
+            {nodeRiskActions ? <div className={styles.legendActions}>{nodeRiskActions}</div> : null}
+          </div>
+          <div className={styles.legendList}>
+            {[
+              { level: 5, label: 'Critical Risk', color: 'var(--risk-critical)' },
+              { level: 4, label: 'High Risk', color: 'var(--risk-high)' },
+              { level: 3, label: 'Medium Risk', color: 'var(--risk-medium)' },
+              { level: 2, label: 'Low Risk', color: 'var(--risk-low)' },
+              { level: 1, label: 'Minimal', color: 'var(--risk-minimal)' },
+            ].map(({ level, label, color }) => (
+              <div key={level} className={styles.legendItem}>
+                <div className={styles.legendNodeDot} style={{ backgroundColor: color, color }} />
+                <span className={styles.legendText}>{label}</span>
+              </div>
+            ))}
+          </div>
+          <div className={styles.legendFooter}>
+            <div className={styles.legendSubTitle}>Edge Style</div>
+            <div className={styles.legendEdgeList}>
+              <div className={styles.legendEdgeItem}>
+                <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="18"
+                    y2="3"
+                    stroke="var(--accent-info)"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+                Direct
+              </div>
+              <div className={styles.legendEdgeItem}>
+                <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="18"
+                    y2="3"
+                    stroke="var(--nav-flights)"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 2"
+                  />
+                </svg>
+                Inferred
+              </div>
+              <div className={styles.legendEdgeItem}>
+                <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="18"
+                    y2="3"
+                    stroke="var(--nav-media)"
+                    strokeWidth="1.5"
+                    strokeDasharray="1.5 2.5"
+                  />
+                </svg>
+                Agentic
+              </div>
+            </div>
+            <div className={styles.legendHint}>
+              <Icon name="Move" className={styles.tinyIcon} />
+              <span>Drag Background to Pan</span>
+            </div>
+            <div className={styles.legendHint}>
+              <span className={styles.dragBadge}></span>
+              <span>Drag Nodes to Rearrange</span>
+            </div>
+            <div className={styles.legendHintAccent}>
+              <span className={styles.hintBadge}>Shift</span>
+              <span>+ Drag = Force Move Nearest</span>
+            </div>
+          </div>
         </div>
-        <div className={styles.legendList}>
-          {[
-            { level: 5, label: 'Critical Risk', color: 'var(--risk-critical)' },
-            { level: 4, label: 'High Risk', color: 'var(--risk-high)' },
-            { level: 3, label: 'Medium Risk', color: 'var(--risk-medium)' },
-            { level: 2, label: 'Low Risk', color: 'var(--risk-low)' },
-            { level: 1, label: 'Minimal', color: 'var(--risk-minimal)' },
-          ].map(({ level, label, color }) => (
-            <div key={level} className={styles.legendItem}>
-              <div className={styles.legendNodeDot} style={{ backgroundColor: color, color }} />
-              <span className={styles.legendText}>{label}</span>
-            </div>
-          ))}
-        </div>
-        <div className={styles.legendFooter}>
-          <div className={styles.legendSubTitle}>Edge Style</div>
-          <div className={styles.legendEdgeList}>
-            <div className={styles.legendEdgeItem}>
-              <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
-                <line x1="0" y1="3" x2="18" y2="3" stroke="var(--accent-info)" strokeWidth="1.5" />
-              </svg>
-              Direct
-            </div>
-            <div className={styles.legendEdgeItem}>
-              <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
-                <line
-                  x1="0"
-                  y1="3"
-                  x2="18"
-                  y2="3"
-                  stroke="var(--nav-flights)"
-                  strokeWidth="1.5"
-                  strokeDasharray="3 2"
-                />
-              </svg>
-              Inferred
-            </div>
-            <div className={styles.legendEdgeItem}>
-              <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
-                <line
-                  x1="0"
-                  y1="3"
-                  x2="18"
-                  y2="3"
-                  stroke="var(--nav-media)"
-                  strokeWidth="1.5"
-                  strokeDasharray="1.5 2.5"
-                />
-              </svg>
-              Agentic
-            </div>
-          </div>
-          <div className={styles.legendHint}>
-            <Icon name="Move" className={styles.tinyIcon} />
-            <span>Drag Background to Pan</span>
-          </div>
-          <div className={styles.legendHint}>
-            <span className={styles.dragBadge}></span>
-            <span>Drag Nodes to Rearrange</span>
-          </div>
-          <div className={styles.legendHintAccent}>
-            <span className={styles.hintBadge}>Shift</span>
-            <span>+ Drag = Force Move Nearest</span>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Graph Area */}
       <svg
         ref={svgRef}
         viewBox="0 0 100 100"
+        aria-label={evidenceMode ? 'Entity connections' : undefined}
         className={`${styles.svg} ${modifierKeyPressed ? styles.cursorCrosshair : styles.cursorMove}`}
         onWheel={handleWheel}
         onMouseDown={handleMouseDown}
@@ -926,13 +1023,17 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               const type = String(link.type || '').toLowerCase();
               const isInferred = link.classification === 'INFERRED' || type.includes('infer');
               const isAgentic = type.includes('agentic') || type.includes('derived');
-              const stroke = link.signalType
-                ? getEdgeColor(link.signalType)
-                : isAgentic
-                  ? 'var(--nav-media)'
-                  : isInferred
-                    ? 'var(--nav-flights)'
-                    : 'var(--accent-info)';
+              const sharedMention = evidenceMode && link.signalType === 'document';
+              const mutedEvidence = sharedMention || (evidenceMode && isInferred);
+              const stroke = mutedEvidence
+                ? 'var(--text-secondary)'
+                : link.signalType
+                  ? getEdgeColor(link.signalType)
+                  : isAgentic
+                    ? 'var(--nav-media)'
+                    : isInferred
+                      ? 'var(--nav-flights)'
+                      : 'var(--accent-info)';
               // Dynamic width based on weight (1.0 to 3.5 base pixels since non-scaling-stroke is active)
               const weightBonus = (link.normalizedWeight || 0) * 2.5;
               const baseWidth = 1.0 + weightBonus;
@@ -968,14 +1069,20 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                   }
                   strokeWidth={isLinkHighlighted ? 4.0 : isHighlight ? highlightWidth : baseWidth}
                   strokeOpacity={finalOpacity}
-                  strokeDasharray={isInferred || isAgentic ? '1.6 1.2' : undefined}
+                  strokeDasharray={
+                    isInferred || isAgentic || sharedMention
+                      ? evidenceMode
+                        ? '4 3'
+                        : '1.6 1.2'
+                      : undefined
+                  }
                   vectorEffect="non-scaling-stroke"
                   className={styles.link}
                   onClick={(e) => {
                     e.stopPropagation();
                     onEdgeClick?.({
-                      sourceId: Number(link.source.id),
-                      targetId: Number(link.target.id),
+                      sourceId: String(link.source.id),
+                      targetId: String(link.target.id),
                       source: String(link.source.id),
                       target: String(link.target.id),
                       type: link.type,
@@ -992,7 +1099,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             {filteredNodes.map((node) => {
               const isNodeHighlighted = highlightSet.has(String(node.id));
               const nodeOpacity = hasActiveHighlight && !isNodeHighlighted ? 0.15 : 1.0;
-              const color = getRiskColor(node.risk || 0); // Changed from node.riskLevel to node.risk
+              const color = evidenceMode
+                ? node.id === evidenceFocusId
+                  ? 'var(--accent)'
+                  : 'var(--accent-info)'
+                : getRiskColor(node.risk || 0);
               const isHovered = hoveredNode === node.label; // Changed from node.label to node.label
               const size = node.radius || 4;
 
@@ -1014,7 +1125,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                   onClick={(_e) => {
                     // Only trigger click if drag distance is small (was just a click)
                     if (totalDragDistance < 5) {
-                      setSelectedNodeId(node.id);
+                      if (!evidenceMode) setSelectedNodeId(node.id);
                       if (onEntityClick) {
                         onEntityClick({
                           id: node.id,
@@ -1070,7 +1181,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                       dy={size / 2 + 2.8}
                       textAnchor="middle"
                       fill="var(--text-default)"
-                      fontSize={Math.max(labelFontSize, size / 2.8)}
+                      fontSize={Math.max(evidenceMode ? 2.35 : labelFontSize, size / 2.8)}
                       className={styles.label}
                       style={{
                         textShadow: '0 1px 3px rgba(0,0,0,0.9)',
@@ -1093,7 +1204,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       </svg>
 
       {/* Selection Inspector */}
-      {selectedNode && (
+      {!evidenceMode && selectedNode && (
         <div className={`soft-glass-outline ${styles.inspector}`}>
           <div className={styles.inspectorRow}>
             <div className={styles.inspectorBody}>

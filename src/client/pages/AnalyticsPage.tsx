@@ -21,20 +21,11 @@ interface AnalyticsPageProps {
 export const AnalyticsPage: React.FC<AnalyticsPageProps> = () => {
   return (
     <ScopedErrorBoundary>
-      <Flex direction="column" gap={8}>
+      <Flex direction="column" gap={4}>
         <DegradedBanner />
         <Box className={styles.hero}>
-          <LqText as="h2" variant="h2" color="accent" className={styles.heroTitle}>
-            Evidence explorer
-          </LqText>
-          <LqText
-            as="p"
-            variant="body"
-            color="muted"
-            weight="light"
-            className={styles.heroDescription}
-          >
-            Follow people to their source records. Inspect connections and gaps in archive coverage.
+          <LqText as="h1" variant="h2" color="accent" className={styles.heroTitle}>
+            Analytics
           </LqText>
         </Box>
         <EnhancedAnalytics />

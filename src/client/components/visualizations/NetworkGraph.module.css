@@ -584,3 +584,7 @@
     stroke-width: 2px;
   }
 }
+
+.evidenceMap {
+  min-height: 0;
+}

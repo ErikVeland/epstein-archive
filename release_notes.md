@@ -1,5 +1,15 @@
 # Release Notes
 
+## 22.8.15 - 2026-12-09 - Restore the Analytics connection map
+
+### User-visible changes
+
+- Open Analytics on the Connection map. Access the same map from People.
+- Search for a profile and filter connections by evidence type.
+- Group connections by role, using archive profiles and selected public records.
+- Open shared documents and connection dossiers from the map.
+- Follow paths between profiles and open the connection map from Places.
+
 ## 22.8.14 - 2026-11-10 - Align profile dialog controls
 
 ### Fixes

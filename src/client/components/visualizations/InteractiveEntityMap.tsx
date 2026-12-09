@@ -52,6 +52,12 @@ function LocationCanvas({
       link.textContent =
         location.type === 'Airport' ? 'Inspect flight records →' : 'Open profile →';
       popup.append(title, context, link);
+      if (location.type !== 'Airport') {
+        const connections = document.createElement('a');
+        connections.href = '/analytics?view=connections&focus=' + encodeURIComponent(location.id);
+        connections.textContent = 'Map connections';
+        popup.append(document.createElement('br'), connections);
+      }
       L.circleMarker([location.lat, location.lng], {
         radius: 6,
         color: '#ffffff',
@@ -163,7 +169,12 @@ export const InteractiveEntityMap: React.FC<InteractiveEntityMapProps> = ({
               >
                 {location.label}
               </Link>{' '}
-              · {location.type}
+              · {location.type}{' '}
+              {location.type !== 'Airport' && (
+                <Link to={'/analytics?view=connections&focus=' + encodeURIComponent(location.id)}>
+                  Map connections
+                </Link>
+              )}
             </li>
           ))}
         </ul>

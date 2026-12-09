@@ -3,15 +3,18 @@ import { test, expect } from '@playwright/test';
 test.describe('Entity Network Navigator', () => {
   test('network page loads and shows graph filter bar', async ({ page }) => {
     await page.goto('/network');
-    await expect(page.getByPlaceholder('Search entities...')).toBeVisible();
-    await expect(page.getByText('All signals')).toBeVisible();
-    await expect(page.getByText('Financial')).toBeVisible();
-    await expect(page.getByText('Flights')).toBeVisible();
+    const map = page.getByRole('region', { name: 'Connection map' });
+    await expect(map.getByPlaceholder('Search entities...')).toBeVisible();
+    for (const name of ['All signals', 'Financial', 'Flights']) {
+      await expect(map.getByRole('button', { name, exact: true })).toBeVisible();
+    }
   });
 
   test('clicking a signal filter updates the active state', async ({ page }) => {
     await page.goto('/network');
-    const financialBtn = page.getByRole('button', { name: /financial/i }).first();
+    const financialBtn = page
+      .getByRole('region', { name: 'Connection map' })
+      .getByRole('button', { name: 'Financial', exact: true });
     await financialBtn.click();
     await expect(financialBtn).toHaveAttribute('aria-pressed', 'true');
   });

@@ -1,256 +1,198 @@
 .root {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
-}
-
-/* ── Filter bar ─────────────────────────────────────────────────────────── */
-
-.filterBar {
-  display: flex;
-  align-items: center;
+  display: grid;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  background: color-mix(in srgb, var(--glass-bg-strong) 92%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
-  flex-shrink: 0;
+  margin-block-end: var(--space-8);
+  min-width: 0;
+}
+
+.header,
+.toolbar {
+  display: flex;
   flex-wrap: wrap;
-}
-
-.searchWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 180px;
-}
-
-.searchIcon {
-  position: absolute;
-  left: var(--space-2);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.searchInput {
-  background: var(--surface-inset, rgba(0, 0, 0, 0.3));
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-md, 6px);
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--space-2) + 1.25rem);
-  outline: none;
-  width: 100%;
-  transition: border-color 150ms ease;
-}
-
-.searchInput:focus {
-  border-color: var(--accent-info, #06b6d4);
-}
-
-.searchInput::placeholder {
-  color: var(--text-muted);
-}
-
-/* ── Signal filter buttons ──────────────────────────────────────────────── */
-
-.signalFilters {
-  display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.filterBtn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md, 6px);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition:
-    color 150ms ease,
-    background 150ms ease,
-    border-color 150ms ease;
-}
-
-.filterBtn:hover {
-  background: var(--surface-hover, rgba(255, 255, 255, 0.05));
-  color: var(--text-primary);
-}
-
-.filterBtnActive {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.signalLabel {
-  white-space: nowrap;
-}
-
-/* ── Entity count ───────────────────────────────────────────────────────── */
-
-.entityCount {
-  margin-left: auto;
-}
-
-/* ── Graph area ─────────────────────────────────────────────────────────── */
-
-.graphArea {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-}
-
-/* ── Loading state ──────────────────────────────────────────────────────── */
-
-.loadingState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
   gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
 }
 
-.loadingMessage {
-  color: var(--text-muted);
-  font-size: 0.9375rem;
+.root :is(h2, h3, h4, p) {
   margin: 0;
 }
 
-.spinner {
-  width: 2rem;
-  height: 2rem;
-  border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
+.muted {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.canvas {
+  min-width: 0;
+  height: clamp(30rem, 62vh, 45rem);
+}
+
+.sidebar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  min-width: 0;
+  max-height: clamp(30rem, 62vh, 45rem);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.sidebar > button {
+  justify-self: start;
+}
+
+.pairs,
+.records,
+.signalList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.pairs > li,
+.records > li {
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.pairButton {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  height: auto;
+  padding: var(--space-2);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pairButton small,
+.snippet {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.evidence {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.signalList,
+.profileLinks,
+.profileLinks > span,
+.pathForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.signalList li {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+.profileLinks,
+.records {
+  font-size: var(--font-size-sm);
+}
+
+.records li {
+  padding-block: var(--space-2);
+}
+
+.snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.empty,
+.pathFinder {
+  padding: var(--space-4);
+}
+
+.empty > button,
+.pathForm,
+.pathResults {
+  margin-block-start: var(--space-3);
+}
+
+.pathFinder {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+.pathFinder summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .canvas {
+    height: 25rem;
+  }
+
+  .sidebar {
+    max-height: none;
   }
 }
 
-/* ── Selected entity panel ──────────────────────────────────────────────── */
-
-.entityPanel {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  width: 20rem;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg, 10px);
-  backdrop-filter: blur(12px);
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  z-index: 20;
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.4),
-    0 1px 4px rgba(0, 0, 0, 0.3);
+.search {
+  flex: 1 1 13rem;
 }
 
-.entityPanelHeader {
+.archiveMatches {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.entityPanelMeta {
+.pairPaging {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.entityPanelType {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.closeButton {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: var(--space-1);
-  border-radius: var(--radius-sm, 4px);
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  transition: color 150ms ease;
-}
-
-.closeButton:hover {
-  color: var(--text-primary);
-}
-
-/* ── Connections list ───────────────────────────────────────────────────── */
-
-.connectionsList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.connectionsTitle {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 0 0 var(--space-1);
-}
-
-.connectionItem {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.05));
 }
 
-.connectionItem:last-child {
-  border-bottom: none;
+@media (max-width: 760px) {
+  .signalButton {
+    padding-inline: var(--space-2);
+  }
 }
 
-.connectionName {
-  font-size: 0.8125rem;
-  color: var(--text-primary);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.connectionType {
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-/* ── Profile button ─────────────────────────────────────────────────────── */
-
-.profileButton {
-  width: 100%;
+.layoutControls,
+.roleControls {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.roleControls > p {
+  flex: 1 1 18rem;
+}
+
+.pairSection h4 {
+  margin-block: var(--space-2);
+  font-size: var(--font-size-sm);
 }

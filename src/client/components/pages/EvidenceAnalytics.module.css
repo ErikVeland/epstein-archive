@@ -185,3 +185,15 @@
     grid-template-columns: 75px minmax(35px, 1fr) 70px;
   }
 }
+
+@media (max-width: 540px) {
+  .analyticsTab {
+    padding-inline: var(--space-1);
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .analyticsTab > svg {
+    display: none;
+  }
+}
