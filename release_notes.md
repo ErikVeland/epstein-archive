@@ -1,9 +1,12 @@
 # Release Notes
 
-## 22.8.16 - 2026-12-10 - Hide a false graph entity
+## 22.8.17 - 2026-12-10 - Correct archive coverage and graph filtering
+
+### Fixes
 
 - Exclude the OCR fragment “Floor New York” and its connections without hiding New York.
 - Separate live archive record counts, source file targets and recorded media checks.
+- Leave ingestion alone when deploying website code only.
 
 ## 22.8.15 - 2026-12-09 - Restore the Analytics connection map
 
