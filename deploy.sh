@@ -165,6 +165,11 @@ fi
 pm2 describe epstein-archive | grep -q "online" || (echo "❌ Process failed to start (crashed immediately)" && exit 1)
 echo "✅ Application started successfully."
 
+CMD
+  if [ "$CODE_ONLY" = true ]; then
+    echo 'echo "Code-only deployment: preserving ingestion pipeline state."'
+  else
+    cat <<'PIPELINE'
 # 5. Keep the resumable evidence pipeline on the promoted source version.
 echo "Starting or restarting unified evidence pipeline..."
 if pm2 describe unified-pipeline >/dev/null 2>&1; then
@@ -175,7 +180,8 @@ fi
 pm2 describe unified-pipeline | grep -q "online" || (echo "❌ Unified pipeline failed to start" && exit 1)
 pm2 save
 echo "✅ Unified evidence pipeline is online."
-CMD
+PIPELINE
+  fi
 }
 
 remote_db_preflight_cmd() {
