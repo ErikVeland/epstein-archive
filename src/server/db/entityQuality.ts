@@ -1,6 +1,7 @@
 import {
   ENTITY_BLACKLIST_PATTERNS,
   ENTITY_PARTIAL_BLOCKLIST,
+  isExactlyBlockedEntityName,
 } from '../../shared/config/entityBlacklist.js';
 
 const CANONICAL_PRIORITY_NAMES = new Map([
@@ -52,7 +53,7 @@ export function isJunkEntityName(name: unknown): boolean {
   const normalized = normalizeName(String(name || ''));
   if (!normalized) return true;
   if (CANONICAL_PRIORITY_NAMES.has(normalized)) return false;
-  if (normalized.length < 3) return true;
+  if (normalized.length < 3 || isExactlyBlockedEntityName(normalized)) return true;
 
   if (ENTITY_PARTIAL_BLOCKLIST.some((phrase) => normalized.includes(phrase.toLowerCase()))) {
     return true;

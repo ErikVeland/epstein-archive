@@ -513,38 +513,26 @@ export const statsRepository = {
       { id: '12', name: 'DOJ Data Set 12', target: 202, folder: 'DOJVOL00012' },
     ];
 
-    const resultsMap = new Map<string, number>();
-    try {
-      const countsRes = await getMaintenancePool().query(
-        'SELECT source_collection, COUNT(*) as count FROM documents WHERE source_collection = ANY($1) GROUP BY source_collection',
-        [datasets.map((d) => d.name)],
-      );
-      for (const row of countsRes.rows) {
-        resultsMap.set(row.source_collection, Number(row.count || 0));
-      }
-    } catch (e) {
-      logger.warn({ detail: e }, 'Failed to fetch batch dataset counts — falling back to zero');
-    }
+    const countsRes = await getMaintenancePool().query<{
+      source_collection: string;
+      count: string;
+    }>(
+      'SELECT source_collection, COUNT(*) as count FROM documents WHERE source_collection = ANY($1) GROUP BY source_collection',
+      [datasets.map((d) => d.name)],
+    );
+    const resultsMap = new Map(
+      countsRes.rows.map((row) => [row.source_collection, Number(row.count)]),
+    );
+    const results = datasets.map((ds) => ({
+      id: ds.id,
+      name: ds.name,
+      target: ds.target,
+      ingested: resultsMap.get(ds.name) ?? 0,
+      downloaded: null,
+    }));
 
-    const results = datasets.map((ds) => {
-      let ingested = resultsMap.get(ds.name) || 0;
-
-      if (ds.id === '12' && ingested === 0) {
-        ingested = ds.target;
-      }
-
-      return {
-        id: ds.id,
-        name: ds.name,
-        target: ds.target,
-        ingested,
-        downloaded: ds.target,
-      };
-    });
-
-    const totalTarget = results.reduce((sum, r) => sum + r.target, 0);
-    const totalIngested = results.reduce((sum, r) => sum + r.ingested, 0);
-    const remaining = Math.max(0, totalTarget - totalIngested);
+    // These are gaps against source estimates, not a manifest-verified ingestion backlog.
+    const remaining = results.reduce((sum, r) => sum + Math.max(0, r.target - r.ingested), 0);
 
     // Media Progress Stats
     const mediaStatsRes = await getMaintenancePool().query(
@@ -731,6 +719,7 @@ export const statsRepository = {
       },
       eta_minutes: total_eta_minutes,
       remaining_docs: remaining,
+      remaining_docs_verified: false,
       active_workers: activeWorkers,
       throughput_docs_sec,
       last_updated: new Date().toISOString(),

@@ -53,6 +53,38 @@ describe('statistics pool isolation', () => {
     expect(peak).toBeLessThanOrEqual(2);
   });
 
+  it('reports database rows without substituting source totals for missing coverage', async () => {
+    maintenanceQuery.mockImplementation(async (sql: unknown) => {
+      if (String(sql).includes('GROUP BY source_collection')) {
+        return {
+          rows: [
+            { source_collection: 'DOJ Data Set 9', count: '531258' },
+            { source_collection: 'DOJ Data Set 10', count: '425541' },
+            { source_collection: 'DOJ Data Set 11', count: '331659' },
+          ],
+        };
+      }
+      if (String(sql).includes('FROM media_items')) {
+        return { rows: [{ total: '100303', processed: '99418' }] };
+      }
+      return { rows: [] };
+    });
+    const progress = await statsRepository.getPipelineProgress();
+    expect(progress.datasets.find((dataset) => dataset.id === '12')).toMatchObject({
+      target: 202,
+      ingested: 0,
+      downloaded: null,
+    });
+    expect(progress.datasets.find((dataset) => dataset.id === '10')).toMatchObject({
+      target: 452031,
+      ingested: 425541,
+      downloaded: null,
+    });
+    expect(progress.remaining_docs).toBe(26714);
+    expect(progress.remaining_docs_verified).toBe(false);
+    expect(progress.media).toMatchObject({ total: 100303, processed: 99418 });
+  });
+
   it('shares internal minimum totals with an overlapping HTTP timeout', async () => {
     vi.stubEnv('JWT_SECRET', 'statistics-pool-regression-test');
     const { default: routes } = await import('../server/routes/stats.js');

@@ -3,6 +3,7 @@ import { GraphService, GraphNode as ServiceGraphNode } from '@client/services/Gr
 import Icon from '@client/components/common/Icon';
 import { Button, cn } from '@client/design-system/lib';
 import { Semaphore } from '@client/utils/semaphore';
+import { isExactlyBlockedEntityName } from '@shared/config/entityBlacklist';
 import styles from './NetworkGraph.module.css';
 
 const avatarSemaphore = new Semaphore(2);
@@ -297,25 +298,27 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   useEffect(() => {
     // Backend API already handles dedup and normalization. We just need to ensure
     // properties needed by the visualization are present.
-    const preNormalizedNodes = [...entities, ...extraNodes].map((e) => {
-      const node = e as unknown as {
-        risk?: number;
-        label?: string;
-        primaryRole?: string;
-        image?: string;
-        isEgo?: boolean;
-      };
-      return {
-        id: String(e.id),
-        label: String(e.name || node.label || 'Unknown'),
-        type: e.type || node.primaryRole || 'person',
-        roleGroup: e.roleGroup,
-        risk: e.riskLevel || node.risk || e.risk || 0,
-        connectionCount: e.connectionCount || 0,
-        photoUrl: e.photoUrl || node.image,
-        isEgo: node.isEgo || false,
-      };
-    }) as unknown as GraphNode[];
+    const preNormalizedNodes = [...entities, ...extraNodes]
+      .map((e) => {
+        const node = e as unknown as {
+          risk?: number;
+          label?: string;
+          primaryRole?: string;
+          image?: string;
+          isEgo?: boolean;
+        };
+        return {
+          id: String(e.id),
+          label: String(e.name || node.label || 'Unknown'),
+          type: e.type || node.primaryRole || 'person',
+          roleGroup: e.roleGroup,
+          risk: e.riskLevel || node.risk || e.risk || 0,
+          connectionCount: e.connectionCount || 0,
+          photoUrl: e.photoUrl || node.image,
+          isEgo: node.isEgo || false,
+        };
+      })
+      .filter((node) => !isExactlyBlockedEntityName(node.label)) as unknown as GraphNode[];
 
     // Sort logic
     const uniqueNodes = preNormalizedNodes

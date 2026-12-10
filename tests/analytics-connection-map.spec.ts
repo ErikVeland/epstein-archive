@@ -85,6 +85,31 @@ test('standalone Network uses the same connection map', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('hides Floor New York and its pair without hiding New York', async ({ page }) => {
+  await page.route(/\/api\/health(?:\/ready)?(?:\?.*)?$/, (route) =>
+    route.fulfill({ json: { status: 'ok', checks: { db: { ok: true } } } }),
+  );
+  await page.route('**/api/graph/global?*', (route) =>
+    route.fulfill({
+      json: {
+        nodes: [
+          { id: '1', label: 'Alex Morgan', type: 'Person' },
+          { id: '2', label: 'New York', type: 'Location' },
+          { id: '3', label: 'Floor New York', type: 'Location' },
+        ],
+        edges: [
+          { source: '1', target: '2', type: 'travel' },
+          { source: '1', target: '3', type: 'travel' },
+        ],
+      },
+    }),
+  );
+  await page.goto('/analytics?view=connections');
+  const map = page.getByRole('region', { name: 'Connection map' });
+  await expect(map.getByRole('button', { name: /Alex Morgan.*New York/ })).toBeVisible();
+  await expect(map.getByText('Floor New York', { exact: false })).toHaveCount(0);
+});
+
 test('searches archive names and focuses on a result outside the overview', async ({ page }) => {
   await page.route('**/api/entities/search?*', (route) =>
     route.fulfill({

@@ -3,13 +3,14 @@ import Icon from '@client/components/common/Icon';
 import { Link } from 'react-router-dom';
 import { useBackLinkState } from '@client/hooks/useReliableBackNavigation';
 import { Button, Surface } from '@client/design-system/lib';
+import { formatPipelinePercent } from './pipelineCoverage';
 import s from './AboutPage.module.css';
 
 interface PipelineDataset {
   name: string;
   target: number;
   ingested: number;
-  downloaded: number;
+  downloaded: number | null;
 }
 
 interface SourceStat {
@@ -329,36 +330,14 @@ export const AboutPage: React.FC = () => {
     const datasets = Array.isArray(pipelineStatus?.datasets) ? pipelineStatus.datasets : [];
     if (datasets.length === 0) return null;
 
-    const totals = datasets.reduce(
-      (acc: { target: number; ingested: number; downloaded: number }, d: PipelineDataset) => {
-        const itemTarget = Number(d.target || 0);
-        const itemIngested = Number(d.ingested || 0);
-        const itemDownloaded = Number(d.downloaded || 0);
-        const effectiveTarget = Math.max(itemTarget, itemIngested, itemDownloaded);
-        acc.target += effectiveTarget;
-        acc.ingested += itemIngested;
-        acc.downloaded += itemDownloaded;
-        return acc;
-      },
-      { target: 0, ingested: 0, downloaded: 0 },
+    return datasets.reduce(
+      (totals, dataset) => ({
+        target: totals.target + dataset.target,
+        ingested: totals.ingested + dataset.ingested,
+      }),
+      { target: 0, ingested: 0 },
     );
-
-    const ingestPercent =
-      totals.target > 0 ? Math.min(100, (totals.ingested / totals.target) * 100) : 0;
-    const downloadPercent =
-      totals.target > 0 ? Math.min(100, (totals.downloaded / totals.target) * 100) : 0;
-
-    return {
-      ...totals,
-      ingestPercent,
-      downloadPercent,
-    };
   }, [pipelineStatus]);
-
-  const ingestionComplete = useMemo(() => {
-    if (!pipelineOverview || pipelineOverview.target <= 0) return false;
-    return pipelineOverview.ingested === pipelineOverview.target;
-  }, [pipelineOverview]);
 
   const pipelineStages = useMemo(() => {
     const stageStatus = pipelineStatus?.stage_status || {};
@@ -381,7 +360,7 @@ export const AboutPage: React.FC = () => {
           running,
           total,
           state:
-            running > 0 || isActive
+            (running > 0 && liveStageActive) || isActive
               ? 'running'
               : failed > 0
                 ? 'failed'
@@ -891,19 +870,17 @@ export const AboutPage: React.FC = () => {
             <h3 className={s.dashboardHeader}>
               <Icon name="Database" size="lg" className={s.iconAccent} />
               Dataset Ingestion Dashboard
-              <span
-                className={
-                  ingestionComplete ? s.statusPillComplete : `${s.statusPillLive} ${s.pulse}`
-                }
-              >
-                {ingestionComplete ? 'Milestone Reached' : 'Live Status'}
-              </span>
+              <span className={s.statusPillLive}>Index counts</span>
             </h3>
+            <p className={s.articleP}>
+              Database rows and source file counts are not a file-by-file audit. Download coverage
+              has not been verified against a source manifest.
+            </p>
             <div className={s.datasetList}>
               {pipelineStages.length > 0 && (
                 <div className={s.stagePanel}>
                   <div className={s.stagePanelHeader}>
-                    <span className={s.datasetName}>Unified Pipeline Stages</span>
+                    <span className={s.datasetName}>Latest Recorded Pipeline Stages</span>
                     {pipelineStatus?.ai_artifacts && (
                       <span className={s.datasetIngestStat}>
                         AI ARTIFACTS: {pipelineStatus.ai_artifacts.total.toLocaleString()}
@@ -921,6 +898,7 @@ export const AboutPage: React.FC = () => {
                         <span className={s.stageCount}>
                           {stage.succeeded.toLocaleString()}
                           {stage.failed > 0 ? ` / ${stage.failed.toLocaleString()} failed` : ''}
+                          {stage.running > 0 && stage.state !== 'running' ? ' / interrupted' : ''}
                         </span>
                       </div>
                     ))}
@@ -982,7 +960,11 @@ export const AboutPage: React.FC = () => {
                         <span className={s.datasetIngestStat}>
                           PROCESSED: {livePipelineStatus.processed.toLocaleString()} /{' '}
                           {livePipelineStatus.total.toLocaleString()} (
-                          {livePipelineStatus.percent.toFixed(1)}%)
+                          {formatPipelinePercent(
+                            livePipelineStatus.processed,
+                            livePipelineStatus.total,
+                          )}
+                          )
                         </span>
                       </div>
                       <div className={`soft-glass-inset ${s.progressTrack}`}>
@@ -1005,16 +987,21 @@ export const AboutPage: React.FC = () => {
                 <div className={s.mediaProgressRow}>
                   <div className={s.datasetRowMeta}>
                     <div className={s.mediaProgressHeader}>
-                      <span className={s.datasetName}>Media Optimization Pass (Forensic)</span>
+                      <span className={s.datasetName}>Media text check</span>
                       <span className={s.mediaSubtext}>
-                        Optimizing images, detection archival text, & categorization
+                        Items with a recorded text-detection result. This does not measure visual
+                        search coverage.
                       </span>
                     </div>
                     <div className={s.datasetNumbers}>
                       <span className={s.datasetIngestStat}>
-                        PROCESSED: {pipelineStatus.media.processed.toLocaleString()} /{' '}
+                        CHECKED: {pipelineStatus.media.processed.toLocaleString()} /{' '}
                         {pipelineStatus.media.total.toLocaleString()} (
-                        {pipelineStatus.media.percent.toFixed(1)}%)
+                        {formatPipelinePercent(
+                          pipelineStatus.media.processed,
+                          pipelineStatus.media.total,
+                        )}
+                        )
                       </span>
                     </div>
                   </div>
@@ -1031,67 +1018,33 @@ export const AboutPage: React.FC = () => {
 
               {(pipelineStatus?.datasets || []).map((dataset: PipelineDataset) => {
                 const currentIngested = dataset.ingested;
-                const currentDownloaded = dataset.downloaded;
-                const target = Math.max(dataset.target || 0, currentIngested, currentDownloaded);
-
-                const ingestPercent = Math.min(
-                  100,
-                  target > 0 ? (currentIngested / target) * 100 : 0,
-                );
-                const downloadPercent = Math.min(
-                  100,
-                  target > 0 ? (currentDownloaded / target) * 100 : 0,
-                );
-                const isComplete = currentIngested >= target;
-
+                const target = dataset.target;
                 return (
                   <div key={dataset.name} className={s.datasetRow}>
                     <div className={s.datasetRowMeta}>
                       <span className={s.datasetName}>{dataset.name}</span>
                       <div className={s.datasetNumbers}>
                         <span className={s.datasetDownloadStat}>
-                          FILES SECURED: {currentDownloaded.toLocaleString()} /{' '}
-                          {target.toLocaleString()} ({downloadPercent.toFixed(1)}%)
+                          REFERENCE FILE TARGET: {target.toLocaleString()}
                         </span>
                         <span className={s.datasetIngestStat}>
-                          INGESTED: {currentIngested.toLocaleString()} / {target.toLocaleString()} (
-                          {ingestPercent.toFixed(1)}%)
+                          DATABASE RECORDS: {currentIngested.toLocaleString()}
                         </span>
-                      </div>
-                    </div>
-
-                    <div className={`soft-glass-inset ${s.progressTrack}`}>
-                      <div
-                        className={s.progressDownload}
-                        style={{ width: `${downloadPercent}%` }}
-                      />
-                      <div
-                        className={isComplete ? s.progressIngestComplete : s.progressIngest}
-                        style={{ width: `${ingestPercent}%` }}
-                      >
-                        {!isComplete && <div className={s.progressShimmer} />}
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-            {!ingestionComplete && pipelineStatus?.eta_minutes && (
+            {pipelineStatus?.runtime?.status === 'running' && (
               <div className={s.dashboardMeta}>
                 <div className={s.throughputRow}>
                   <div className={s.throughputLabel}>
                     <Icon name="TrendingUp" size="sm" className={s.iconAccent} />
-                    Cluster throughput: ~{pipelineStatus.throughput_docs_sec?.toFixed(1) ||
-                      '68'}{' '}
-                    docs/sec
-                  </div>
-                  <div className={s.etaLabel}>
-                    ETA: ~
-                    {pipelineStatus.eta_minutes > 1440
-                      ? `${(pipelineStatus.eta_minutes / 1440).toFixed(1)} DAYS`
-                      : pipelineStatus.eta_minutes > 120
-                        ? `${(pipelineStatus.eta_minutes / 60).toFixed(1)} HOURS`
-                        : `${pipelineStatus.eta_minutes} MINUTES`}
+                    {typeof pipelineStatus.throughput_docs_sec === 'number' &&
+                    pipelineStatus.throughput_docs_sec > 0
+                      ? `Observed throughput: ${pipelineStatus.throughput_docs_sec.toFixed(1)} docs/sec`
+                      : 'Throughput not verified'}
                   </div>
                 </div>
 
@@ -1112,7 +1065,7 @@ export const AboutPage: React.FC = () => {
                     </div>
                     <div className={s.exoMeta}>
                       <span className={s.workerLabel}>
-                        {pipelineStatus.active_workers || 12} Exo Workers Active
+                        {pipelineStatus.active_workers} Exo Workers Active
                       </span>
                       {pipelineStatus.exo && (
                         <div className={s.exoStatus}>
@@ -1183,15 +1136,6 @@ export const AboutPage: React.FC = () => {
                     )}
                   </div>
                 )}
-              </div>
-            )}
-            {ingestionComplete && (
-              <div className={s.completeBanner}>
-                <Icon name="CheckCircle2" size="sm" className={s.iconSuccess} />
-                <p className={s.completeText}>
-                  Ingestion has reached 100%. Remaining pipeline work is intelligence analysis,
-                  entity normalization, OCR cleanup reruns, and graph enrichment.
-                </p>
               </div>
             )}
           </div>
@@ -1541,12 +1485,10 @@ export const AboutPage: React.FC = () => {
           <p className={s.statusInfoText}>
             <strong>Current Status:</strong>{' '}
             {pipelineOverview
-              ? ingestionComplete
-                ? `DOJ Data Sets 9-12 ingestion is complete at ${pipelineOverview.ingested.toLocaleString()} / ${pipelineOverview.target.toLocaleString()} (${pipelineOverview.ingestPercent.toFixed(1)}%), with ${pipelineOverview.downloaded.toLocaleString()} files secured (${pipelineOverview.downloadPercent.toFixed(1)}% download coverage). Intelligence analysis is still running across the fully ingested corpus.`
-                : `DOJ Data Sets 9-12 are staged in the archive. Live ingestion currently reads ${pipelineOverview.ingested.toLocaleString()} / ${pipelineOverview.target.toLocaleString()} (${pipelineOverview.ingestPercent.toFixed(1)}%) with ${pipelineOverview.downloaded.toLocaleString()} files secured (${pipelineOverview.downloadPercent.toFixed(1)}% download coverage).`
-              : 'DOJ Data Sets 9-12 are staged in the archive with active ingestion and enrichment reruns in progress.'}{' '}
-            Ongoing pipeline reruns focus on quality gains: OCR cleanup, alias consolidation, and
-            stronger role metadata across entities and documents.
+              ? `DOJ Data Sets 9-12 currently have ${pipelineOverview.ingested.toLocaleString()} database records. The reference source-file target is ${pipelineOverview.target.toLocaleString()}. These totals do not establish that every file was ingested.`
+              : 'Live ingestion counts are unavailable.'}{' '}
+            AI summaries, OCR cleanup and visual analysis are separate processing stages. Search
+            availability does not establish complete analysis.
             <a
               href="https://github.com/ErikVeland/epstein-archive/tree/main/docs/data-governance-standards.md"
               target="_blank"

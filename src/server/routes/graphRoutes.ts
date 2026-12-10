@@ -13,6 +13,7 @@ import {
   getGraphPathNodes,
 } from '../db/healthQueries.js';
 import { icebergRepository } from '../db/icebergRepository.js';
+import { isExactlyBlockedEntityName } from '../../shared/config/entityBlacklist.js';
 
 const router = express.Router();
 
@@ -134,7 +135,7 @@ const JUNK_PREFIXES = ['the ', 'mango '];
 
 function isLikelyJunkGraphLabel(label: string): boolean {
   const v = label.toLowerCase();
-  if (!v) return true;
+  if (!v || isExactlyBlockedEntityName(v)) return true;
   if (JUNK_PREFIXES.some((p) => v.startsWith(p))) return true;
   if (/\d/.test(v)) return true;
   if (v.endsWith(' group') || v.endsWith(' inc') || v.endsWith(' llc') || v.endsWith(' corp')) {
@@ -186,14 +187,16 @@ router.get(
         // Enhance labels (optional)
 
         return res.json({
-          nodes: (clusters as unknown as GraphClusterRaw[]).map((c) => ({
-            id: c.id,
-            label: `${String(c.label || '')} (${String(c.size || '')})`,
-            type: 'cluster',
-            risk: c.risk,
-            memberCount: c.size,
-            community: parseInt(String(c.id || '').split('-')[1]),
-          })),
+          nodes: (clusters as unknown as GraphClusterRaw[])
+            .filter((c) => !isExactlyBlockedEntityName(c.label))
+            .map((c) => ({
+              id: c.id,
+              label: `${String(c.label || '')} (${String(c.size || '')})`,
+              type: 'cluster',
+              risk: c.risk,
+              memberCount: c.size,
+              community: parseInt(String(c.id || '').split('-')[1]),
+            })),
           edges: [], // No edges in cluster view for clarity
         });
       }
@@ -211,6 +214,10 @@ router.get(
           return res.json({ nodes: [], edges: [] });
         }
         const nodes = await getGraphPathNodes(pathNodeArray);
+        // Do not show a partial route through a blocked entity as a connection.
+        if ((nodes as unknown as GraphNodeRaw[]).some((n) => isExactlyBlockedEntityName(n.label))) {
+          return res.json({ nodes: [], edges: [] });
+        }
         const edges = await getGraphPathEdges(pathNodeArray, startDate, endDate);
 
         return res.json({
@@ -298,9 +305,9 @@ router.get(
         Number.isFinite(minScore) && minScore > 0
           ? allNodesArr.filter((n) => Number(n.connectionCount ?? 0) >= minScore)
           : allNodesArr;
-      const canonicalIds = (rawNodes as unknown as GraphNodeRaw[])
-        .map((n) => String(n.id))
-        .filter((id) => id && id !== 'null' && /^\d+$/.test(id));
+      const canonicalIds = Array.from(remapToCanonicalId.keys()).filter(
+        (id) => id && id !== 'null' && /^\d+$/.test(id),
+      );
 
       // Quick exit if no nodes
       if (canonicalIds.length === 0) {
@@ -309,11 +316,17 @@ router.get(
 
       // 2. Fetch Relationships between these nodes — injection-safe ANY($N::bigint[]) binding
       const rawEdges = await getGlobalGraphEdges({ canonicalIds, startDate, endDate });
+      const visibleNodeIds = new Set(nodesArr.map((node) => String(node.id)));
       const edgeMap = new Map<string, NormalizedEdge>();
       for (const e of rawEdges as unknown as GraphEdgeRaw[]) {
         const sourceRemapped = remapToCanonicalId.get(String(e.source)) || String(e.source);
         const targetRemapped = remapToCanonicalId.get(String(e.target)) || String(e.target);
-        if (sourceRemapped === targetRemapped) continue;
+        if (
+          sourceRemapped === targetRemapped ||
+          !visibleNodeIds.has(sourceRemapped) ||
+          !visibleNodeIds.has(targetRemapped)
+        )
+          continue;
 
         const edgeKey = `${sourceRemapped}|${targetRemapped}|${e.type}`;
         const existing = edgeMap.get(edgeKey);
