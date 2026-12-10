@@ -1,8 +1,10 @@
 # Epstein Archive
 
-A research platform for searching the Epstein Files corpus and tracing documents, entities, media, and relationships to their sources.
+A research platform for searching indexed Epstein records and tracing documents, entities, media, and relationships to available sources.
 
-[Live site](https://epstein.academy)
+[Live site](https://epstein.academy) · [Coverage and ingestion status](https://epstein.academy/about)
+
+Search covers records with indexed text. Database records and reference file totals do not establish complete source-file coverage. Text indexing, OCR cleanup, AI summaries, and visual analysis are separate stages and their coverage varies.
 
 ## Local development
 

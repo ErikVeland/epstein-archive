@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.8.18 - 2026-12-10 - Clarify archive coverage
+
+### Fixes
+
+- Align the About page, FAQ, social previews and guides with verified coverage.
+- Explain where search, source files and analysis are available without presenting the corpus as complete.
+
 ## 22.8.17 - 2026-12-10 - Correct archive coverage and graph filtering
 
 ### Fixes

@@ -1,6 +1,8 @@
 # User Guide
 
-Welcome to the **Epstein Archive**. This platform is designed to provide forensic clarity over massive datasets extracted from court filings and flight logs.
+The **Epstein Archive** lets you search indexed records from sources such as court filings and flight logs. Open the cited source where available to verify what a result says. A missing result does not establish that a record or person is absent from the original releases.
+
+The [About page](https://epstein.academy/about) shows database record counts, reference file totals and the latest recorded ingestion status. These are not a file-by-file audit or a measure of finished OCR, summaries or visual analysis.
 
 ## 1. Getting Started
 

@@ -1430,7 +1430,7 @@ export const AboutPage: React.FC = () => {
           <ul className={s.featuresList}>
             <li className={s.featureItem}>
               <Icon name="CheckCircle2" size="sm" className={s.iconSuccess} />
-              Full-text search across all documents
+              Full-text search where indexed text is available
             </li>
             <li className={s.featureItem}>
               <Icon name="CheckCircle2" size="sm" className={s.iconSuccess} />
@@ -1471,15 +1471,9 @@ export const AboutPage: React.FC = () => {
           <h2 className={s.sectionTitle}>Acquired Source Corpus</h2>
         </div>
         <p className={s.bodyText}>
-          Epstein Archive serves acquired source files for the tracked DOJ and media collections
-          when an asset is available. Original-document routes keep the searchable record connected
-          to its PDF, image, or other source object. Search indexing and AI enrichment are still
-          running.
-        </p>
-        <p className={s.bodyText}>
-          As new documents are released through legal proceedings, FOIA requests, and court
-          unsealing orders, this platform remains ready for rapid acquisition and ingestion while
-          preserving direct access to the source corpus.
+          You can search records already in the archive and open their original PDFs, images, or
+          other source files where available. The ingestion dashboard above reports the latest
+          recorded pipeline status. New public releases may not yet be available here.
         </p>
         <div className={s.statusInfoBox}>
           <p className={s.statusInfoText}>
@@ -1495,7 +1489,7 @@ export const AboutPage: React.FC = () => {
               rel="noopener noreferrer"
               className={s.inlineLink}
             >
-              Forensic Transparancy &amp; Accountability Charter
+              Forensic Transparency &amp; Accountability Charter
             </a>
             .
           </p>
