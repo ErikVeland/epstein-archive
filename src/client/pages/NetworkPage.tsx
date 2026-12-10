@@ -19,6 +19,7 @@ import type {
   GraphRelationship,
 } from '@client/types/api';
 import { analyticsEvidenceSchema } from '@shared/contracts/analyticsCoverage';
+import { isExactlyBlockedEntityName } from '@shared/config/entityBlacklist';
 import styles from './NetworkPage.module.css';
 
 const NODE_LIMIT = 150;
@@ -74,7 +75,9 @@ function matchesSignal(edge: GraphRelationship, signal: SignalFilter) {
 
 function groupPairs(graph: GlobalGraphResponse) {
   const nodes = new Map(
-    graph.nodes.filter((node) => /^[1-9]\d*$/.test(node.id)).map((node) => [node.id, node]),
+    graph.nodes
+      .filter((node) => /^[1-9]\d*$/.test(node.id) && !isExactlyBlockedEntityName(node.label))
+      .map((node) => [node.id, node]),
   );
   const pairs = new Map<string, Pair>();
   for (const edge of graph.edges) {
@@ -102,7 +105,7 @@ async function findEntities(term: string, signal?: AbortSignal) {
   const response = await apiClient.get<{ results: ArchiveEntity[] }>('/entities/search?' + params, {
     signal,
   });
-  return response.results;
+  return response.results.filter((entity) => !isExactlyBlockedEntityName(entity.name));
 }
 
 async function resolvePathEntity(input: string) {
@@ -243,7 +246,8 @@ function PathFinder({ onPath }: { onPath: (ids: string[]) => void }) {
       const result = await apiClient.get<{ path?: ConnectionPath[] }>(
         '/relationships/path?' + params,
       );
-      const nodes = result.path ?? [];
+      const path = result.path ?? [];
+      const nodes = path.some((node) => isExactlyBlockedEntityName(node.label)) ? [] : path;
       setPath(nodes);
       onPath(nodes.map((node) => String(node.id)));
     } catch {

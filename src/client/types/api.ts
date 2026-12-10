@@ -19,7 +19,7 @@ export interface GlobalStatsPayload {
       name: string;
       target: number;
       ingested: number;
-      downloaded: number;
+      downloaded: number | null;
     }>;
     eta_minutes?: number;
     throughput_docs_sec?: number;

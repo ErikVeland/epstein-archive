@@ -1,4 +1,5 @@
 import type { StatsDto } from '@shared/dto/stats';
+import { isExactlyBlockedEntityName } from '../../shared/config/entityBlacklist.js';
 
 interface RoleCount {
   role: string;
@@ -99,7 +100,9 @@ export function mapStatsDto(source: RawStatsRow): StatsDto {
     documentsFixed: Number(source.documentsFixed || 0),
     activeInvestigations: Number(source.activeInvestigations || 0),
     topRoles: Array.isArray(source.topRoles) ? source.topRoles : [],
-    topEntities: Array.isArray(source.topEntities) ? source.topEntities : [],
+    topEntities: Array.isArray(source.topEntities)
+      ? source.topEntities.filter((entity) => !isExactlyBlockedEntityName(entity.name))
+      : [],
     likelihoodDistribution: safeLikelihoodDistribution,
     redFlagDistribution: Array.isArray(source.redFlagDistribution)
       ? source.redFlagDistribution
