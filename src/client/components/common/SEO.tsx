@@ -17,7 +17,7 @@ interface SEOProps {
 
 export const SEO: React.FC<SEOProps> = ({
   title = 'Epstein Files Archive',
-  description = 'Comprehensive archive of the Epstein files, documents, and photos.',
+  description = 'Search indexed Epstein records, including documents, correspondence, and media, and trace results to available sources.',
   image = 'https://epstein.academy/og-image.png',
   imageAlt,
   type = 'website',

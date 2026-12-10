@@ -20,13 +20,13 @@ const FAQPage = () => {
     {
       question: "What are the 'DOJ Datasets'?",
       answer:
-        'They are large source collections published through the Justice Department’s Epstein Library. The archive keeps collection boundaries and source paths so a result can be traced to the official release. Download and ingestion counts are shown live on the About page.',
+        'They are large source collections published through the Justice Department’s Epstein Library. The archive keeps collection boundaries and source paths so a result can be traced to the official release. The About page shows database record counts and reference file totals separately. Verified download coverage is not available.',
       icon: <Icon name="FileText" size="md" className={s.iconInfo} />,
     },
     {
       question: 'Why do the totals change?',
       answer:
-        'Source agencies add, remove, replace, or split files. The archive also discovers duplicates and child records during extraction. The About page reports the live database instead of freezing release-day estimates.',
+        'Source agencies add, remove, replace, or split files. The archive also discovers duplicates and child records during extraction. The About page reports database counts separately from reference file totals. Neither count verifies file-by-file coverage or completion of later analysis.',
       icon: <Icon name="Clock" size="md" className={s.iconWarning} />,
     },
     {
@@ -222,7 +222,11 @@ const FAQPage = () => {
         {/* Footer */}
         <div className={s.footer}>
           <p className={s.footerText}>
-            Still have questions? The archive is continuously updated as new evidence is processed.
+            For coverage and the latest recorded ingestion status, see the{' '}
+            <Link to="/about" className={s.inlineLink}>
+              About page
+            </Link>
+            .
           </p>
         </div>
       </div>
