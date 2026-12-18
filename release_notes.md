@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.9.3 - 2026-12-18 - PACtrack on the archive overview
+
+### Fixes
+
+- Open the veto override roll calls from the public archive overview.
+
 ## 22.9.2 - 2026-12-18 - Congressional veto override
 
 ### Features
