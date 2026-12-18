@@ -95,6 +95,10 @@ const copyByVariant: Record<
 
 const discoveryLinks = [
   { href: '/hr185', label: 'Epstein Files Transparency Act II' },
+  {
+    href: 'https://pactrack.glasscode.academy/votes#house-379',
+    label: 'Veto override votes on PACtrack',
+  },
   { href: '/shredded', label: 'Shredded Papers' },
   { href: '/the-epstein-files', label: 'The Epstein Files Overview' },
   { href: '/epstein-documents', label: 'Epstein Documents' },
@@ -260,9 +264,15 @@ export const TheEpsteinFilesPage: React.FC<TheEpsteinFilesPageProps> = ({ varian
                 className={styles.discoveryCard}
                 style={css({ padding: 0 })}
               >
-                <Link to={item.href} className={styles.discoveryLink}>
-                  {item.label}
-                </Link>
+                {item.href.startsWith('https://') ? (
+                  <a href={item.href} className={styles.discoveryLink}>
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link to={item.href} className={styles.discoveryLink}>
+                    {item.label}
+                  </Link>
+                )}
               </Surface>
             ))}
           </Grid>

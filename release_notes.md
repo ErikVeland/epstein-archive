@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.9.2 - 2026-12-18 - Congressional veto override
+
+### Features
+
+- Read the House and Senate veto override results on the H.R. 185 page and open both roll calls in PACtrack.
+
 ## 22.9.1 - 2026-12-18 - Epstein Files Transparency Act II
 
 ### Features

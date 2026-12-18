@@ -40,6 +40,19 @@ export default function TransparencyBillPage() {
           This is the enrolled bill that Congress sent to the President. The text below comes from
           the official PDF. The separate OCR file may contain recognition errors.
         </p>
+        <p>
+          On 17 December 2026, Congress overrode the presidential veto. The House voted 415–5 and
+          the Senate voted 98–1. The bill became law that day.
+        </p>
+        <p>
+          <a href="https://pactrack.glasscode.academy/votes#house-379">
+            House roll call on PACtrack
+          </a>
+          {' · '}
+          <a href="https://pactrack.glasscode.academy/votes#senate-316">
+            Senate roll call on PACtrack
+          </a>
+        </p>
         <a href={base + '.pdf'}>Official PDF</a> · <a href={base + '.txt'}>Full text</a> ·{' '}
         <a href={base + '-ocr.txt'}>Raw OCR</a> ·{' '}
         <a href="https://www.govinfo.gov/app/details/BILLS-119hr185enr">GovInfo record</a>
