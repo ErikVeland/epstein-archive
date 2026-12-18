@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.9.1 - 2026-12-18 - Epstein Files Transparency Act II
+
+### Features
+
+- Search all seven pages of the enrolled bill, H.R. 185. Compare the official PDF with the extracted text and raw OCR.
+
 ## 22.9.0 - 2026-12-18 - Shredded Papers
 
 ### Features

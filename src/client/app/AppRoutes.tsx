@@ -119,10 +119,12 @@ const PeoplePageElement: React.FC<{
   />
 );
 
+const TransparencyBillPage = React.lazy(() => import('../pages/TransparencyBillPage'));
 const ShreddedPage = React.lazy(() => import('../pages/ShreddedPage'));
 
 export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
   const isReadOnlyRoute =
+    props.location.pathname === '/hr185' ||
     props.location.pathname === '/shredded' ||
     props.location.pathname === '/login' ||
     props.location.pathname.startsWith('/about') ||
@@ -154,6 +156,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
 
   return (
     <Routes>
+      <Route
+        path="/hr185"
+        element={
+          <React.Suspense fallback={null}>
+            <TransparencyBillPage />
+          </React.Suspense>
+        }
+      />
       <Route
         path="/shredded"
         element={

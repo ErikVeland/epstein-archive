@@ -110,7 +110,8 @@ export const useAppNavigation = () => {
     if (matchEvidence) return 'evidence';
     if (matchFaq) return 'faq';
     if (matchGuide) return 'guide';
-    if (matchLanding || location.pathname === '/shredded') return 'landing';
+    if (matchLanding || location.pathname === '/shredded' || location.pathname === '/hr185')
+      return 'landing';
     if (matchEntity || matchPeople || location.pathname === '/') return 'people';
     return 'people';
   })();

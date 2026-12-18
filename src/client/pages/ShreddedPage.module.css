@@ -75,3 +75,11 @@
   margin-top: 12px;
   max-height: 78vh;
 }
+.transcript {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 75ch;
+  font:
+    1.1rem/1.6 Georgia,
+    serif;
+}

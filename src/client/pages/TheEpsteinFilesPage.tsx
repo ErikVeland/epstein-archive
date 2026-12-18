@@ -94,6 +94,7 @@ const copyByVariant: Record<
 };
 
 const discoveryLinks = [
+  { href: '/hr185', label: 'Epstein Files Transparency Act II' },
   { href: '/shredded', label: 'Shredded Papers' },
   { href: '/the-epstein-files', label: 'The Epstein Files Overview' },
   { href: '/epstein-documents', label: 'Epstein Documents' },
