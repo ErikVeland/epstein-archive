@@ -119,8 +119,11 @@ const PeoplePageElement: React.FC<{
   />
 );
 
+const ShreddedPage = React.lazy(() => import('../pages/ShreddedPage'));
+
 export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
   const isReadOnlyRoute =
+    props.location.pathname === '/shredded' ||
     props.location.pathname === '/login' ||
     props.location.pathname.startsWith('/about') ||
     props.location.pathname.startsWith('/privacy') ||
@@ -151,6 +154,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
 
   return (
     <Routes>
+      <Route
+        path="/shredded"
+        element={
+          <React.Suspense fallback={null}>
+            <ShreddedPage />
+          </React.Suspense>
+        }
+      />
       <Route path="/" element={<PeoplePageElement props={peopleProps} />} />
       <Route path="/people" element={<PeoplePageElement props={peopleProps} />} />
       <Route path="/entity/:id" element={<PeoplePageElement props={peopleProps} />} />

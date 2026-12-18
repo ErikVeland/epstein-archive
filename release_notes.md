@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.9.0 - 2026-12-18 - Shredded Papers
+
+### Features
+
+- Browse 182 reconstructed panels from JShred and compare them with the source scans.
+- Search descriptions, open full-size images and view the reverse side when available.
+
 ## 22.8.18 - 2026-12-10 - Clarify archive coverage
 
 ### Fixes

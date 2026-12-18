@@ -1,0 +1,77 @@
+.page {
+  height: 100%;
+  overflow: auto;
+  background: #111b24;
+  color: #eaf0f3;
+  padding: clamp(18px, 4vw, 64px);
+  line-height: 1.55;
+}
+.page header {
+  max-width: 72ch;
+  margin: 36px 0;
+}
+.page h1 {
+  font:
+    normal clamp(38px, 6vw, 76px)/1.1 Georgia,
+    serif;
+  margin: 10px 0;
+}
+.page p {
+  margin: 14px 0;
+}
+.page a {
+  color: #91dcd3;
+  text-decoration: underline;
+}
+.page small {
+  color: #e5c48b;
+  letter-spacing: 0.06em;
+}
+.page input {
+  padding: 12px 16px;
+  border: 1px solid #69818d;
+  background: #192932;
+  color: white;
+  border-radius: 6px;
+  width: min(100%, 480px);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+  gap: 22px;
+}
+.grid a {
+  background: #1b2b36;
+  text-decoration: none;
+  color: #cfdae0;
+  padding: 14px;
+  border: 1px solid #354956;
+  border-radius: 8px;
+}
+.grid a:hover,
+.grid a:focus-visible {
+  border-color: #91dcd3;
+}
+.page h2 {
+  font-size: 1.2rem;
+  color: white;
+  margin: 6px 0;
+}
+.page img {
+  background: #e1ded5;
+  width: 100%;
+  object-fit: contain;
+  display: block;
+}
+.grid img {
+  height: 210px;
+  margin-bottom: 14px;
+}
+.full {
+  display: block;
+  margin: 16px 0;
+}
+.full img {
+  margin-top: 12px;
+  max-height: 78vh;
+}
