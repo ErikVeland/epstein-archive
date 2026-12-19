@@ -40,6 +40,7 @@ import {
   TheEpsteinFilesPage,
   TimelinePage,
 } from './lazyRoutes';
+import ArchiveSpotlights from '../features/spotlights/ArchiveSpotlights';
 import { LoginPage } from '../pages/LoginPage';
 import { Box } from '../design-system/lib';
 import styles from '../App.module.css';
@@ -120,12 +121,16 @@ const PeoplePageElement: React.FC<{
 );
 
 const TransparencyBillPage = React.lazy(() => import('../pages/TransparencyBillPage'));
+const EvidenceSpotlightPage = React.lazy(() => import('../pages/EvidenceSpotlightPage'));
+const DojReleaseChangesPage = React.lazy(() => import('../pages/DojReleaseChangesPage'));
 const ShreddedPage = React.lazy(() => import('../pages/ShreddedPage'));
 
 export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
   const isReadOnlyRoute =
     props.location.pathname === '/hr185' ||
     props.location.pathname === '/shredded' ||
+    props.location.pathname === '/evidence-spotlight' ||
+    props.location.pathname === '/doj-release-changes' ||
     props.location.pathname === '/login' ||
     props.location.pathname.startsWith('/about') ||
     props.location.pathname.startsWith('/privacy') ||
@@ -134,7 +139,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
     props.location.pathname.startsWith('/guide');
 
   if (props.apiStatus === 'down' && !isReadOnlyRoute) {
-    return <ApiUnavailableScreen />;
+    return (
+      <>
+        {props.location.pathname === '/' && <ArchiveSpotlights />}
+        <ApiUnavailableScreen />
+      </>
+    );
   }
 
   const peopleProps = {
@@ -172,7 +182,17 @@ export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
           </React.Suspense>
         }
       />
-      <Route path="/" element={<PeoplePageElement props={peopleProps} />} />
+      <Route
+        path="/"
+        element={
+          <>
+            <ArchiveSpotlights />
+            <PeoplePageElement props={peopleProps} />
+          </>
+        }
+      />
+      <Route path="/evidence-spotlight" element={<EvidenceSpotlightPage />} />
+      <Route path="/doj-release-changes" element={<DojReleaseChangesPage />} />
       <Route path="/people" element={<PeoplePageElement props={peopleProps} />} />
       <Route path="/entity/:id" element={<PeoplePageElement props={peopleProps} />} />
       <Route

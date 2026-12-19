@@ -1,5 +1,17 @@
 # Release Notes
 
+## 22.10.0 - 2026-12-19 - Archive Spotlights
+
+### Features
+
+- Start with four Spotlights: Shredded Documents, Removed / Altered Documents, Most Incriminating Evidence, and The Transparency Acts.
+- Read selected original court records with the distinction between a charge and a conviction preserved. Find both transparency acts and the veto override sources together.
+- See how the archive verifies changes to DOJ releases. The list starts from an explicitly unverified state until records have been reviewed.
+
+### Fixes
+
+- Find indexed DOJ documents by their exact EFTA identifier even when the identifier is absent from OCR.
+
 ## 22.9.3 - 2026-12-18 - PACtrack on the archive overview
 
 ### Fixes

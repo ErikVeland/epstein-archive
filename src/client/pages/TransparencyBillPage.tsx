@@ -35,7 +35,16 @@ export default function TransparencyBillPage() {
       <Link to="/epstein-documents">← Epstein Documents</Link>
       <header>
         <small>119TH CONGRESS · H.R. 185 · 4 DECEMBER 2026</small>
-        <h1>Epstein Files Transparency Act II</h1>
+        <h1>The Transparency Acts</h1>
+        <h2>Epstein Files Transparency Act</h2>
+        <p>
+          The original 2025 law (H.R. 4405, Public Law 119–38) requires the Justice Department to
+          release records related to Jeffrey Epstein.
+        </p>
+        <p>
+          <a href="https://www.govinfo.gov/app/details/PLAW-119publ38">Read the original law</a>
+        </p>
+        <h2>Epstein Files Transparency Act II</h2>
         <p>
           This is the enrolled bill that Congress sent to the President. The text below comes from
           the official PDF. The separate OCR file may contain recognition errors.

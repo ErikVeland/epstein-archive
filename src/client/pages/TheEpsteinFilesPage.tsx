@@ -5,6 +5,7 @@ import { Flex } from '@client/design-system/components/layout/Flex';
 import { Box } from '@client/design-system/components/layout/Box';
 import { Grid } from '@client/design-system/components/layout/Grid';
 import { LqText } from '@client/design-system/components/typography/Text';
+import ArchiveSpotlights from '../features/spotlights/ArchiveSpotlights';
 import styles from './TheEpsteinFilesPage.module.css';
 
 const css = <T,>(style: T) => style;
@@ -177,6 +178,7 @@ export const TheEpsteinFilesPage: React.FC<TheEpsteinFilesPageProps> = ({ varian
             </LqText>
           </Flex>
         </header>
+        {variant === 'overview' && <ArchiveSpotlights />}
 
         <Surface variant="glass" className={styles.section}>
           <LqText as="h2" variant="h3" color="primary" className={styles.sectionTitleAccent}>
