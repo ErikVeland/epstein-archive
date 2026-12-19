@@ -19,18 +19,42 @@ export default function DojReleaseChangesPage() {
         </p>
       </header>
       <section>
-        <h2>Verified changes</h2>
+        <h2>Documented changes</h2>
         <p>
-          No individual files have been verified for this list yet. That does not mean no files
-          changed.
+          This list is incomplete. We are reconciling earlier archive records with dated sources.
         </p>
+        <article>
+          <h3>EFTA00000468 · Data Set 1</h3>
+          <p>
+            <strong>Temporarily removed, then restored</strong>
+          </p>
+          <p>
+            Published on 19 December 2025, unavailable on 20 December, and reposted on 21 December.
+            The DOJ said it reposted the file without changes.
+          </p>
+          <p>
+            <Link to="/documents/2691">Open EFTA00000468 in the archive</Link>
+          </p>
+          <ul>
+            <li>
+              <a href="https://khanna.house.gov/media/press-releases/reps-khanna-and-massie-call-appointment-special-master-compel-department">
+                Congressional letter identifying the file
+              </a>
+            </li>
+            <li>
+              <a href="https://x.com/TheJusticeDept/status/2002837849440428100">
+                DOJ statement on the restoration
+              </a>
+            </li>
+          </ul>
+        </article>
       </section>
       <section>
         <h2>How we verify a change</h2>
         <p>
-          We compare dated official releases by document ID. A failed download, a new filename or a
-          lower document count does not prove a removal. We do not republish private material from
-          superseded files.
+          We record dated changes by document ID and distinguish documented withdrawals,
+          restorations and revisions. A failed download, a new filename or a lower document count
+          does not prove a removal. We do not republish private material from superseded files.
         </p>
         <a href="https://www.justice.gov/epstein/doj-disclosures">DOJ disclosures</a>
       </section>

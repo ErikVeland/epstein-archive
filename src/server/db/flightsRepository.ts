@@ -96,11 +96,28 @@ export const flightsRepository = {
     const offset = (page - 1) * limit;
 
     const pool = getApiPool();
-    const flights =
-      filters.passenger && filters.passenger.trim()
-        ? (
-            await pool.query(
-              `
+    const passenger = filters.passenger?.trim();
+    const count = await pool.query<{ total: number }>(
+      `SELECT COUNT(*)::integer AS total FROM flights f
+       WHERE ($1::text IS NULL OR f.date >= $1)
+         AND ($2::text IS NULL OR f.date <= $2)
+         AND ($3::text IS NULL OR f.departure_airport = $3 OR f.arrival_airport = $3)
+         AND ($4::text IS NULL OR EXISTS (
+           SELECT 1 FROM flight_passengers fp
+           WHERE fp.flight_id = f.id AND fp.passenger_name ILIKE $4
+         ))`,
+      [
+        filters.startDate || null,
+        filters.endDate || null,
+        filters.airport || null,
+        passenger ? `%${passenger}%` : null,
+      ],
+    );
+    const total = Number(count.rows[0]?.total ?? 0);
+    const flights = passenger
+      ? (
+          await pool.query(
+            `
               SELECT
                 f.id,
                 f.date,
@@ -127,28 +144,28 @@ export const flightsRepository = {
               ORDER BY f.date DESC
               LIMIT $5 OFFSET $6
               `,
-              [
-                filters.startDate || null,
-                filters.endDate || null,
-                filters.airport || null,
-                `%${filters.passenger.trim()}%`,
-                limit,
-                offset,
-              ],
-            )
-          ).rows
-        : await flightsQueries.getFlights.run(
-            {
-              startDate: filters.startDate || null,
-              endDate: filters.endDate || null,
-              airport: filters.airport || null,
-              limit: limit,
-              offset: offset,
-            },
-            pool,
-          );
+            [
+              filters.startDate || null,
+              filters.endDate || null,
+              filters.airport || null,
+              `%${passenger}%`,
+              limit,
+              offset,
+            ],
+          )
+        ).rows
+      : await flightsQueries.getFlights.run(
+          {
+            startDate: filters.startDate || null,
+            endDate: filters.endDate || null,
+            airport: filters.airport || null,
+            limit: limit,
+            offset: offset,
+          },
+          pool,
+        );
 
-    if (flights.length === 0) return { flights: [], total: 0 };
+    if (flights.length === 0) return { flights: [], total };
 
     const flightIds = (flights as FlightRow[]).map((f) => Number(f.id));
     const passengersResult = await pool.query(
@@ -194,7 +211,7 @@ export const flightsRepository = {
 
     return {
       flights: flightsWithPassengers,
-      total: 0,
+      total,
     };
   },
 

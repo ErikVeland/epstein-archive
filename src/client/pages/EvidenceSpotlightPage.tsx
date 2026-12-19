@@ -2,6 +2,13 @@ import { Link } from 'react-router-dom';
 import { SEO } from '@client/components/common/SEO';
 import styles from './ShreddedPage.module.css';
 
+const fbiInterviewReports = [
+  { id: 'EFTA01245620', set: 9, interview: 1 },
+  { id: 'EFTA02858481', set: 12, interview: 2 },
+  { id: 'EFTA02858491', set: 12, interview: 3 },
+  { id: 'EFTA02858495', set: 12, interview: 4 },
+] as const;
+
 export default function EvidenceSpotlightPage() {
   return (
     <article className={styles.page}>
@@ -26,6 +33,31 @@ export default function EvidenceSpotlightPage() {
         </p>
         <a href="https://www.govinfo.gov/app/details/USCOURTS-ca2-22-01426/USCOURTS-ca2-22-01426-0">
           Read the Second Circuit opinion
+        </a>
+      </section>
+      <section aria-labelledby="fbi-interview-reports">
+        <h2 id="fbi-interview-reports">FBI interviews: sexual assault allegation against Trump</h2>
+        <p>
+          In 2019, the FBI interviewed the same witness four times. She told agents that Donald
+          Trump tried to sexually assault her when she was about 13 to 15 years old. The first
+          interview provides context; the later reports record or discuss the allegation.
+        </p>
+        <p>
+          These are FBI interview summaries (FD-302s), not sworn testimony or findings. They
+          document what the witness told investigators; they do not establish that the alleged
+          conduct occurred.
+        </p>
+        <ol>
+          {fbiInterviewReports.map(({ id, set, interview }) => (
+            <li key={id}>
+              <a href={`https://www.justice.gov/epstein/files/DataSet%20${set}/${id}.pdf`}>
+                FBI interview {interview} · {id} (DOJ PDF)
+              </a>
+            </li>
+          ))}
+        </ol>
+        <a href="https://www.govinfo.gov/content/pkg/USCOURTS-dcd-1_26-cv-01417/pdf/USCOURTS-dcd-1_26-cv-01417-2.pdf#page=19">
+          Federal court order identifying the four reports
         </a>
       </section>
       <section>

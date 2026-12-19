@@ -36,15 +36,16 @@ export default function TransparencyBillPage() {
       <header>
         <small>119TH CONGRESS · H.R. 185 · 4 DECEMBER 2026</small>
         <h1>The Transparency Acts</h1>
-        <h2>Epstein Files Transparency Act</h2>
+        <h2 id="act-i">Epstein Files Transparency Act</h2>
         <p>
           The original 2025 law (H.R. 4405, Public Law 119–38) requires the Justice Department to
-          release records related to Jeffrey Epstein.
+          release covered records related to Jeffrey Epstein. Its public-release deadline was 19
+          December 2025, 30 days after enactment.
         </p>
         <p>
           <a href="https://www.govinfo.gov/app/details/PLAW-119publ38">Read the original law</a>
         </p>
-        <h2>Epstein Files Transparency Act II</h2>
+        <h2 id="act-ii">Epstein Files Transparency Act II</h2>
         <p>
           This is the enrolled bill that Congress sent to the President. The text below comes from
           the official PDF. The separate OCR file may contain recognition errors.
@@ -52,6 +53,11 @@ export default function TransparencyBillPage() {
         <p>
           On 17 December 2026, Congress overrode the presidential veto. The House voted 415–5 and
           the Senate voted 98–1. The bill became law that day.
+        </p>
+        <p>
+          Act II adds enforcement and congressional access. It does not set a new blanket
+          public-release deadline. Its seven-day access and 30-day response periods start when the
+          Attorney General receives the relevant written request or notice.
         </p>
         <p>
           <a href="https://pactrack.glasscode.academy/votes#house-379">

@@ -1,5 +1,17 @@
 # Release Notes
 
+## 22.10.1 - 2026-12-19 - DOJ sources and transparency clocks
+
+### Features
+
+- Read the documented timeline for a temporarily withdrawn DOJ file and open the restored record.
+- Find four official FBI interview summaries with court context and clear attribution.
+- See days past the Act I release deadline and days since Act II became law.
+
+### Fixes
+
+- Show the number of matching flight records, including when filters are active.
+
 ## 22.10.0 - 2026-12-19 - Archive Spotlights
 
 ### Features

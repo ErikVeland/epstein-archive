@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { archiveSpotlights } from '../client/features/spotlights/archiveSpotligh
 import DojReleaseChangesPage from '../client/pages/DojReleaseChangesPage';
 import EvidenceSpotlightPage from '../client/pages/EvidenceSpotlightPage';
 import TransparencyBillPage from '../client/pages/TransparencyBillPage';
+import shreddedPanels from '../client/pages/shreddedPanels.json';
 
 const render = (element: React.ReactNode) =>
   renderToStaticMarkup(
@@ -48,8 +49,40 @@ it('distinguishes conviction from an untried charge and links to both acts', () 
   expect(acts).toContain('/legislation/BILLS-119hr185enr.pdf');
 });
 
-it('does not claim a clean release when the DOJ change log has no reviewed records', () => {
+it('lists the documented temporary DOJ withdrawal without implying the ledger is complete', () => {
   const html = render(<DojReleaseChangesPage />);
-  expect(html).toContain('No individual files have been verified for this list yet.');
-  expect(html).toContain('That does not mean no files changed.');
+  expect(html).toContain('This list is incomplete.');
+  expect(html).toContain('EFTA00000468');
+  expect(html).toContain('Temporarily removed, then restored');
+  expect(html).toContain('2002837849440428100');
+  expect(html).toContain('href="/documents/2691"');
+  expect(html).not.toContain('EFTA00000468.pdf');
+});
+
+it('links all four official FBI reports without equating witness statements with findings', () => {
+  const html = render(<EvidenceSpotlightPage />);
+  expect(html).toContain('the same witness four times');
+  expect(html).toContain('not sworn testimony or findings');
+  expect(html).toContain('DataSet%209/EFTA01245620.pdf');
+  for (const id of ['EFTA02858481', 'EFTA02858491', 'EFTA02858495']) {
+    expect(html).toContain(`DataSet%2012/${id}.pdf`);
+  }
+  expect(html).toContain('USCOURTS-dcd-1_26-cv-01417-2.pdf#page=19');
+});
+
+it('ships actual source assets for the published document spotlights', () => {
+  expect(shreddedPanels.length).toBeGreaterThan(0);
+  for (const { id } of shreddedPanels) {
+    for (const suffix of ['webp', 'png']) {
+      expect(statSync(`public/jshred/${id}.${suffix}`).size).toBeGreaterThan(0);
+    }
+  }
+  expect(readFileSync('public/legislation/BILLS-119hr185enr.pdf').subarray(0, 5).toString()).toBe(
+    '%PDF-',
+  );
+  for (const suffix of ['.txt', '-ocr.txt']) {
+    expect(
+      readFileSync(`public/legislation/BILLS-119hr185enr${suffix}`, 'utf8').trim().length,
+    ).toBeGreaterThan(1_000);
+  }
 });

@@ -1,8 +1,11 @@
 /* eslint-disable react-hooks/purity */
 import Icon from '../common/Icon';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { IconName } from '../common/Icon';
 import { useCountUp } from '@client/hooks/useCountUp';
 import { riskToneFromRating } from '@client/utils/riskSemantics';
+import { getTransparencyActClocks } from '@client/utils/transparencyActClocks';
 import { Surface, Stack, Text as LqText, cn } from '@client/design-system/lib';
 import s from './StatsDisplay.module.css';
 
@@ -30,37 +33,44 @@ export function StatsDisplay({
   const mentionsCount = useCountUp(stats.totalMentions, 1800);
   const documentsCount = useCountUp(stats.totalFiles, 1900);
 
-  // Real-time counter of days since DOJ was ordered to release the files (Nov 19, 2025)
-  const startReleaseDate = new Date('2025-11-19T00:00:00Z');
-  // eslint-disable-next-line react-hooks/purity
-  const daysSinceOrder = Math.max(
-    0,
-    Math.floor((Date.now() - startReleaseDate.getTime()) / (1000 * 60 * 60 * 24)),
-  );
-  const daysCount = useCountUp(daysSinceOrder, 1200);
+  const [clocks, setClocks] = useState(() => getTransparencyActClocks(new Date()));
+  useEffect(() => {
+    const timer = window.setInterval(() => setClocks(getTransparencyActClocks(new Date())), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <div className={s.grid}>
-      <Surface
-        className={s.card}
-        variant="glass"
-        title="Days since Epstein Files Transparency Act mandated full release"
-      >
+      <Surface className={s.card} variant="glass">
         <Stack gap="sm">
           <div className={s.statHeader}>
             <LqText variant="xs" color="muted" weight="bold" className={s.statLabel}>
-              DAYS DELAYED
+              TRANSPARENCY ACTS
             </LqText>
             <span className={cn('chip', s.chipIcon, s.chipInfo)}>
               <Icon name="Calendar" />
             </span>
           </div>
-          <LqText variant="h2" weight="bold" className={s.statValue}>
-            {daysCount.toLocaleString()}
-          </LqText>
-          <LqText variant="xs" color="muted" className={s.statFooter}>
-            UNREDACTED ORDER
-          </LqText>
+          <div className={s.actClocks}>
+            <div>
+              <Link to="/hr185#act-i">Act I</Link>
+              <LqText variant="h2" weight="bold" className={s.statValue}>
+                {clocks.daysSinceReleaseDeadline.toLocaleString()}
+              </LqText>
+              <LqText variant="xs" color="muted">
+                days since release deadline
+              </LqText>
+            </div>
+            <div>
+              <Link to="/hr185#act-ii">Act II</Link>
+              <LqText variant="h2" weight="bold" className={s.statValue}>
+                {clocks.daysSinceActII.toLocaleString()}
+              </LqText>
+              <LqText variant="xs" color="muted">
+                days since enactment
+              </LqText>
+            </div>
+          </div>
         </Stack>
       </Surface>
 
