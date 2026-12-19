@@ -13,6 +13,7 @@ export interface SearchDocumentResultDto {
   fileName?: string;
   filePath?: string;
   sourcePath: string;
+  sourceCollection?: string;
   contentPreview: string;
   snippet?: string | null;
   evidenceType?: string | null;

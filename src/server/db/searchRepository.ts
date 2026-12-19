@@ -838,6 +838,84 @@ const matchesDateRange = (actual: unknown, dateFrom?: string, dateTo?: string): 
   return true;
 };
 
+/** Only a complete DOJ identifier qualifies; a prefix is ordinary text search. */
+export function exactDojFileNames(query: string): string[] | null {
+  const match = /^(EFTA[0-9]{8})(?:\.pdf)?$/i.exec(query.trim());
+  if (!match) return null;
+  const id = match[1].toUpperCase();
+  // Match canonical on-disk spellings with the existing filename B-tree index.
+  return [id, id.toLowerCase(), `${id}.pdf`, `${id}.PDF`, `${id.toLowerCase()}.pdf`];
+}
+
+async function findExactDojDocuments(
+  fileNames: string[],
+  limit: number,
+  filters: SearchFilters,
+): Promise<UnifiedSearchResult> {
+  const band = filters.redFlagBand?.toLowerCase();
+  const min = band === 'high' ? 4 : band === 'medium' ? 2 : (filters.redFlagMin ?? null);
+  const max = band === 'low' ? 1 : band === 'medium' ? 3 : (filters.redFlagMax ?? null);
+  const evidence = filters.evidenceType?.toLowerCase();
+  const source = filters.sourceType?.toLowerCase();
+  const dateFrom =
+    filters.dateFrom && Number.isFinite(Date.parse(filters.dateFrom))
+      ? new Date(filters.dateFrom).toISOString()
+      : null;
+  const dateTo =
+    filters.dateTo && Number.isFinite(Date.parse(filters.dateTo))
+      ? new Date(filters.dateTo).toISOString()
+      : null;
+  const { rows } = await getApiPool().query<{
+    id: string;
+    fileName: string;
+    title: string;
+    evidenceType: string | null;
+    redFlagRating: number | null;
+    sourceCollection: string | null;
+  }>(
+    `
+      SELECT id::text, file_name AS "fileName",
+        COALESCE(NULLIF(title, ''), file_name) AS title,
+        evidence_type AS "evidenceType",
+        red_flag_rating AS "redFlagRating",
+        source_collection AS "sourceCollection"
+      FROM documents
+      WHERE file_name = ANY($1::text[])
+        AND LOWER(COALESCE(evidence_type, '')) <> 'quarantined'
+        AND ($3::text IS NULL OR LOWER(evidence_type) = $3)
+        AND ($4::text IS NULL OR LOWER(COALESCE(NULLIF(evidence_type, ''), file_type)) = $4)
+        AND ($5::numeric IS NULL OR COALESCE(red_flag_rating, 0) >= $5)
+        AND ($6::numeric IS NULL OR COALESCE(red_flag_rating, 0) <= $6)
+        AND ($7::timestamptz IS NULL OR date_created >= $7)
+        AND ($8::timestamptz IS NULL OR date_created <= $8)
+      ORDER BY source_collection NULLS LAST, documents.id
+      LIMIT $2
+    `,
+    [
+      fileNames,
+      limit,
+      evidence && evidence !== 'all' ? evidence : null,
+      source && source !== 'all' ? source : null,
+      min,
+      max,
+      dateFrom,
+      dateTo,
+    ],
+  );
+  return {
+    entities: [],
+    documents: rows.map((row) => ({
+      ...row,
+      matchReason: 'identifier',
+    })),
+    passages: [],
+    investigations: [],
+    articles: [],
+    media: [],
+    didYouMean: [],
+  };
+}
+
 export const searchRepository = {
   search: async (
     query: string,
@@ -858,6 +936,10 @@ export const searchRepository = {
     }
 
     const safeLimit = Math.min(200, Math.max(1, limit));
+    const exactFileNames = exactDojFileNames(searchTerm);
+    if (exactFileNames && filters.mode !== 'prefix') {
+      return findExactDojDocuments(exactFileNames, safeLimit, filters);
+    }
     const searchMode = filters.mode || 'lexical';
     const isPrefix = searchMode === 'prefix';
     const isSemanticOnly = searchMode === 'semantic';

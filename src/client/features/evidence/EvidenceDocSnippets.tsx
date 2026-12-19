@@ -9,6 +9,9 @@ interface DocSnippet {
   title: string;
   redFlagRating: number;
   snippet?: string;
+  fileName?: string;
+  sourceCollection?: string;
+  matchReason?: string;
 }
 
 interface EvidenceDocSnippetsProps {
@@ -23,6 +26,7 @@ export const EvidenceDocSnippets: React.FC<EvidenceDocSnippetsProps> = ({
   onDocumentClick,
 }) => {
   if (snippets.length === 0) return null;
+  const exactFileLookup = snippets.every((doc) => doc.matchReason === 'identifier');
 
   return (
     <Surface variant="glass" className={styles.container}>
@@ -34,10 +38,20 @@ export const EvidenceDocSnippets: React.FC<EvidenceDocSnippetsProps> = ({
             </Box>
             <Stack gap="0">
               <LqText variant="h3" weight="bold">
-                Matched Documents
+                {exactFileLookup ? 'Exact document ID matches' : 'Document matches'}
               </LqText>
               <LqText variant="xs" color="muted">
-                {snippets.length} correlated sources containing &quot;{searchTerm}&quot;
+                {exactFileLookup ? (
+                  <>
+                    Catalogue records for <q>{searchTerm}</q>. Separate releases can have the same
+                    ID.
+                  </>
+                ) : (
+                  <>
+                    Document-level hits for <q>{searchTerm}</q>. The matching page is not verified
+                    here.
+                  </>
+                )}
               </LqText>
             </Stack>
           </Flex>
@@ -68,7 +82,8 @@ export const EvidenceDocSnippets: React.FC<EvidenceDocSnippetsProps> = ({
                     <Flex align="center" gap="xs">
                       <Icon name="File" size="xs" className={styles.iconMuted} />
                       <LqText variant="xs" color="muted">
-                        {(doc.title || '').split('.').pop()?.toUpperCase() || 'FILE'}
+                        {doc.fileName || 'Document'}
+                        {doc.sourceCollection ? ` · ${doc.sourceCollection}` : ''}
                       </LqText>
                     </Flex>
                   </Stack>

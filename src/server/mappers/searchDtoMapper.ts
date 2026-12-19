@@ -25,6 +25,7 @@ export const mapUnifiedSearchResponseDto = (
         fileName: d.fileName ? String(d.fileName) : undefined,
         filePath: d.filePath ? String(d.filePath) : undefined,
         sourcePath: String(d.sourcePath ?? d.filePath ?? d.file_path ?? ''),
+        sourceCollection: d.sourceCollection == null ? undefined : String(d.sourceCollection),
         contentPreview: String(d.contentPreview ?? d.previewText ?? d.content_preview ?? ''),
         snippet: d.snippet == null ? null : String(d.snippet),
         evidenceType: d.evidenceType == null ? null : String(d.evidenceType),

@@ -28,6 +28,9 @@ interface DocSnippet {
   title: string;
   redFlagRating: number;
   snippet?: string;
+  fileName?: string;
+  sourceCollection?: string;
+  matchReason?: string;
 }
 
 interface TextSearchMatches {
@@ -275,6 +278,9 @@ export const EvidenceSearch: React.FC<EvidenceSearchProps> = ({
             title: String(doc.title),
             redFlagRating: Number(doc.redFlagRating),
             snippet: String(doc.snippet || doc.contentPreview || ''),
+            fileName: readString(doc, 'fileName'),
+            sourceCollection: readString(doc, 'sourceCollection'),
+            matchReason: readString(doc, 'matchReason'),
           };
         }),
       };
