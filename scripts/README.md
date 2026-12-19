@@ -123,6 +123,26 @@ Run the full suite to verify repository health and database performance.
 - `pg_analyze_after_migrate.ts`: Refreshes query planner statistics.
 - `pg_fix_mentions.ts`: Corrects overlapping entity mention spans.
 
+### Release coverage reconciliation
+
+The local ledger compares separately captured lists of EFTA identifiers within **one release**:
+
+```bash
+pnpm exec tsx scripts/reconcile-release-coverage.ts /path/to/release-snapshot.json
+```
+
+The JSON takes a `release` label and `expected`, `stored`, `catalogued` and `pageSearchable`
+snapshots. Each snapshot has `ids` (an array of EFTA identifiers or PDF filenames) and `complete`
+(a boolean). Use `expected: null` unless you have the complete official release manifest. Set
+`complete: false` when collection was partial or a source was unavailable. Count a document as
+page-searchable only after confirming the relevant public, mapped page text is in the page index.
+
+A repeated ID counts once within a release. Compare release occurrences separately. This report
+does not hash source bytes, determine rights or publish the output. Supply only files whose
+identity and release you have already verified. An empty scope or failed check is not evidence of
+100% coverage. The output distinguishes missing from both sources, stored but uncatalogued,
+catalogued with no local source match, and catalogued but not page-searchable.
+
 ### Evidence passage backfill
 
 `pnpm passages:backfill` materializes at most 250 passages by default. Use the returned
