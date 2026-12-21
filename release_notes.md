@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.4 - 2026-12-21 - Load the Zorro Ranch timeline on demand
+
+### Fixes
+
+- Load the eight source-linked Zorro Ranch milestones when visitors open the timeline section, without adding the text to the application bundle.
+
 ## 22.10.3 - 2026-12-21 - Zorro Ranch investigation timeline
 
 ### Features
