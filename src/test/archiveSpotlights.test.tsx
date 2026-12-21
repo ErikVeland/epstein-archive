@@ -70,6 +70,17 @@ it('links all four official FBI reports without equating witness statements with
   expect(html).toContain('USCOURTS-dcd-1_26-cv-01417-2.pdf#page=19');
 });
 
+it('links both released emails as correspondence, with attribution and limits', () => {
+  const html = render(<EvidenceSpotlightPage />);
+  const section = html.slice(html.indexOf('<section aria-labelledby="released-correspondence">'));
+  expect(section).toContain('DataSet%2010/EFTA01827430.pdf');
+  expect(section).toContain('DataSet%209/EFTA01062797.pdf');
+  expect(section).toContain('Criminal-Investigations_OGR-Maj-Report.pdf#page=126');
+  expect(section).toContain('members who saw the unredacted record identified the recipient');
+  expect(section).toContain('does not show what the video depicted');
+  expect(section).toContain('It does not say Epstein introduced them');
+});
+
 it('ships actual source assets for the published document spotlights', () => {
   expect(shreddedPanels.length).toBeGreaterThan(0);
   for (const { id } of shreddedPanels) {

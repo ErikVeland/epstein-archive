@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.5 - 2026-12-21 - Source-linked correspondence
+
+### Features
+
+- Read two DOJ-released emails in the Evidence Spotlight, with source links, recipient attribution and limits on what the records establish.
+
 ## 22.10.4 - 2026-12-21 - Load the Zorro Ranch timeline on demand
 
 ### Fixes

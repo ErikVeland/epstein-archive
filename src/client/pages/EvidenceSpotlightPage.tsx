@@ -74,6 +74,39 @@ export default function EvidenceSpotlightPage() {
           See the case record
         </a>
       </section>
+      <section aria-labelledby="released-correspondence">
+        <h2 id="released-correspondence">Released correspondence: context and open questions</h2>
+        <h3 id="torture-video-email">24 April 2009: Epstein refers to a “torture video”</h3>
+        <p>
+          Epstein wrote that he had seen and liked a video he called a “torture video.” The public
+          copy redacts the recipient. A House Oversight Committee report says members who saw the
+          unredacted record identified the recipient as Sultan Ahmed bin Sulayem.
+        </p>
+        <p>The email does not show what the video depicted, who made it or who sent it.</p>
+        <ul>
+          <li>
+            <a href="https://www.justice.gov/epstein/files/DataSet%2010/EFTA01827430.pdf">
+              Epstein’s email · EFTA01827430 (DOJ PDF)
+            </a>
+          </li>
+          <li>
+            <a href="https://oversight.house.gov/wp-content/uploads/2026/11/A-Review-of-the-Federal-Governments-Mishandling-of-the-Jeffrey-Epstein-and-Ghislaine-Maxwell-Criminal-Investigations_OGR-Maj-Report.pdf#page=126">
+              House Oversight report · recipient attribution and email excerpt
+            </a>
+          </li>
+        </ul>
+        <h3 id="trump-melania-email">
+          9 November 2016: an email recalling Trump’s first meeting with Melania
+        </h3>
+        <p>
+          A sender whose name is redacted told Epstein they flew on Donald Trump’s plane on the
+          weekend Trump met Melania. The email records the sender’s recollection. It does not say
+          Epstein introduced them, independently establish where they met or allege a crime.
+        </p>
+        <a href="https://www.justice.gov/epstein/files/DataSet%209/EFTA01062797.pdf">
+          Email to Epstein · EFTA01062797 (DOJ PDF)
+        </a>
+      </section>
     </article>
   );
 }
