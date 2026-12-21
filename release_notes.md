@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.3 - 2026-12-21 - Zorro Ranch investigation timeline
+
+### Features
+
+- Follow eight source-linked milestones, with the anonymous FBI tip clearly distinguished from investigative steps, court filings and findings.
+
 ## 22.10.2 - 2026-12-21 - Browse official DOJ releases
 
 ### Features

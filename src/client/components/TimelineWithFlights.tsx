@@ -1,5 +1,6 @@
 import React from 'react';
 import Timeline from './visualizations/Timeline';
+import ZorroRanchTimeline from './ZorroRanchTimeline';
 import styles from './TimelineWithFlights.module.css';
 
 interface TimelineWithFlightsProps {
@@ -21,6 +22,8 @@ const TimelineWithFlights: React.FC<TimelineWithFlightsProps> = ({ className = '
           </p>
         </div>
       </div>
+
+      <ZorroRanchTimeline />
 
       {/* Timeline Content */}
       <Timeline />
