@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.2 - 2026-12-21 - Browse official DOJ releases
+
+### Features
+
+- Open all 12 official DOJ release indexes from the Documents pages, even when archive search has not indexed a document.
+
 ## 22.10.1 - 2026-12-19 - DOJ sources and transparency clocks
 
 ### Features

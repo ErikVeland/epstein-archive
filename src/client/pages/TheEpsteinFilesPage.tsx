@@ -1,3 +1,4 @@
+import { OfficialReleaseIndex } from '@client/components/documents/OfficialReleaseIndex';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Surface } from '@client/design-system/components/surfaces/Surface';
@@ -179,6 +180,7 @@ export const TheEpsteinFilesPage: React.FC<TheEpsteinFilesPageProps> = ({ varian
           </Flex>
         </header>
         {variant === 'overview' && <ArchiveSpotlights />}
+        {variant === 'documents' && <OfficialReleaseIndex />}
 
         <Surface variant="glass" className={styles.section}>
           <LqText as="h2" variant="h3" color="primary" className={styles.sectionTitleAccent}>

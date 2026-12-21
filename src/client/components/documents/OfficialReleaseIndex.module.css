@@ -1,0 +1,23 @@
+.releaseIndex {
+  margin-block: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+
+.releaseIndex summary {
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+}
+
+.releaseIndex a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.releases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+  padding-inline-start: var(--space-6);
+}

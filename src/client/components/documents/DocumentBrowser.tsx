@@ -1,3 +1,4 @@
+import { OfficialReleaseIndex } from './OfficialReleaseIndex';
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Surface } from '@client/design-system/components/surfaces/Surface';
@@ -340,6 +341,8 @@ export const DocumentBrowser: React.FC<DocumentBrowserProps> = ({
           setSearchMode={setSearchMode}
           searchMeta={searchMeta}
         />
+
+        <OfficialReleaseIndex />
 
         <DocumentHighlights onOpen={openDocumentRoute} />
 
