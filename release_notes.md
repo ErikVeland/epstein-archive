@@ -1,12 +1,11 @@
 # Release Notes
 
-## 22.10.6 - 2026-12-22 - Source-linked investigation timeline
+## 22.10.7 - 2026-12-22 - Source-linked investigation timeline
 
 ### Features
 
 - Add documented investigation, court, banking and disclosure milestones.
 - Preserve calendar dates across time zones and link matching archive records and primary sources.
-
 
 ## 22.10.5 - 2026-12-21 - Source-linked correspondence
 
