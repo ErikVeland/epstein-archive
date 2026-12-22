@@ -204,33 +204,36 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
 
       if (Array.isArray(data) && data.length > 0) {
         const timelineEvents: TimelineEvent[] = data
-          .map((event: Record<string, unknown>) => ({
-            id: String(event.id || ''),
-            date: new Date(event.date as string),
-            datePrecision: event.date_precision === 'month' ? 'month' : 'day',
-            sources: (event.sources as TimelineEvent['sources']) ?? [],
-            title: (event.title as string | undefined) || 'Untitled Event',
-            description:
-              (event.description as string | undefined) ||
-              `Document: ${(event.title as string | undefined) || 'Untitled'}`,
-            type:
-              ((event.type as string | undefined)?.toLowerCase() as TimelineEvent['type']) ||
-              'document',
-            file: (event.file_path as string | undefined) || '',
-            entities:
-              (event.entities as (string | EntityLink)[] | undefined) ||
-              (event.primary_entity ? [event.primary_entity as string] : []),
-            significance:
-              (event.significance_score as 'high' | 'medium' | 'low' | undefined) || 'medium',
-            is_curated: (event.is_curated as boolean | undefined) || false,
-            related_document: (event.related_document as TimelineEvent['related_document']) || null,
-            support: (event.support as TimelineEvent['support']) || {
-              evidence_count: 0,
-              document_count: 0,
-              media_count: 0,
-              top_documents: [],
-            },
-          }))
+          .map(
+            (event: Record<string, unknown>): TimelineEvent => ({
+              id: String(event.id || ''),
+              date: new Date(event.date as string),
+              datePrecision: event.date_precision === 'month' ? 'month' : 'day',
+              sources: (event.sources as TimelineEvent['sources']) ?? [],
+              title: (event.title as string | undefined) || 'Untitled Event',
+              description:
+                (event.description as string | undefined) ||
+                `Document: ${(event.title as string | undefined) || 'Untitled'}`,
+              type:
+                ((event.type as string | undefined)?.toLowerCase() as TimelineEvent['type']) ||
+                'document',
+              file: (event.file_path as string | undefined) || '',
+              entities:
+                (event.entities as (string | EntityLink)[] | undefined) ||
+                (event.primary_entity ? [event.primary_entity as string] : []),
+              significance:
+                (event.significance_score as 'high' | 'medium' | 'low' | undefined) || 'medium',
+              is_curated: (event.is_curated as boolean | undefined) || false,
+              related_document:
+                (event.related_document as TimelineEvent['related_document']) || null,
+              support: (event.support as TimelineEvent['support']) || {
+                evidence_count: 0,
+                document_count: 0,
+                media_count: 0,
+                top_documents: [],
+              },
+            }),
+          )
           .filter((event) => !isNaN(event.date.getTime()));
         setEvents(timelineEvents);
       } else {

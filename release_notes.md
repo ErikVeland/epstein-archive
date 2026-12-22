@@ -1,6 +1,6 @@
 # Release Notes
 
-## 22.10.7 - 2026-12-22 - Source-linked investigation timeline
+## 22.10.8 - 2026-12-22 - Source-linked investigation timeline
 
 ### Features
 
