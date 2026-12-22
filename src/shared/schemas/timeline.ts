@@ -19,6 +19,16 @@ export const timelineEventSchema = z.object({
   description: z.string().nullable().optional(),
   type: z.string(),
   date: z.string().nullable().optional(),
+  date_precision: z.enum(['day', 'month']).optional(),
+  sources: z
+    .array(
+      z.object({
+        label: z.string(),
+        url: z.string(),
+        documentId: z.number().int().positive().optional(),
+      }),
+    )
+    .optional(),
   entities: z.array(timelineEntitySchema),
   // snake_case keys as returned by the repository (no global transform middleware)
   significance_score: z.string().nullable().optional(),

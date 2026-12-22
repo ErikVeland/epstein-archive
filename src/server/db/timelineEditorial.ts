@@ -293,7 +293,7 @@ export function withTimelineEditorial<T extends TimelineRow>(rows: T[], filters:
   return [
     ...legacy,
     ...additions.map((entry) => ({
-      id: `editorial-${entry.id}`,
+      id: `evt-editorial-${entry.id}`,
       date: entry.date,
       date_precision: entry.precision ?? 'day',
       title: entry.title,

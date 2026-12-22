@@ -25,8 +25,8 @@ describe('Source-linked global timeline', () => {
       endDate: '2025-10-06',
     });
     expect(rows.map((entry) => entry.id)).toEqual([
-      'editorial-maxwell-cert-denied',
-      'editorial-doj-maxwell-interviews',
+      'evt-editorial-maxwell-cert-denied',
+      'evt-editorial-doj-maxwell-interviews',
       'evt-78',
     ]);
   });
@@ -37,10 +37,10 @@ describe('Source-linked global timeline', () => {
     expect(new Set(rows.map((entry) => entry.id)).size).toBe(rows.length);
     expect(rows.every((entry) => entry.sources.length > 0)).toBe(true);
     expect(
-      rows.find((entry) => entry.id === 'editorial-draft-federal-indictment')?.date_precision,
+      rows.find((entry) => entry.id === 'evt-editorial-draft-federal-indictment')?.date_precision,
     ).toBe('month');
     expect(
-      rows.find((entry) => entry.id === 'editorial-dea-chain-reaction-report')?.sources,
+      rows.find((entry) => entry.id === 'evt-editorial-dea-chain-reaction-report')?.sources,
     ).toContainEqual({
       label: 'DEA report · EFTA00173953',
       documentId: 1204755,
