@@ -1,3 +1,4 @@
+import { withTimelineEditorial } from './timelineEditorial.js';
 import { getApiPool } from './connection.js';
 import { logger } from '../services/Logger.js';
 
@@ -255,29 +256,13 @@ export const timelineRepository = {
   getTimelineEvents: async (filters?: TimelineQueryFilters) => {
     const pool = getApiPool();
     try {
-      const whereParts: string[] = ['date <= CURRENT_DATE'];
-      const params: Array<string> = [];
-      const addParam = (value: string) => {
-        params.push(value);
-        return `$${params.length}`;
-      };
-
-      if (filters?.startDate) {
-        whereParts.push(`date >= ${addParam(filters.startDate)}::date`);
-      }
-      if (filters?.endDate) {
-        whereParts.push(`date <= ${addParam(filters.endDate)}::date`);
-      }
-
-      const whereSql = whereParts.length > 0 ? `WHERE ${whereParts.join(' AND ')}` : '';
-
       // Fetch Curated Global Events
       const res = await pool.query(
         `
         SELECT 
           id,
           title,
-          date as start_date,
+          to_char(date, 'YYYY-MM-DD') as start_date,
           description,
           type,
           significance,
@@ -285,10 +270,9 @@ export const timelineRepository = {
           related_document_id,
           source
         FROM global_timeline_events
-        ${whereSql}
+        WHERE date <= CURRENT_DATE
         ORDER BY date DESC
       `,
-        params,
       );
 
       const deduped = new Map<string, Record<string, unknown>>();
@@ -407,7 +391,7 @@ export const timelineRepository = {
           title: e.title,
           description: e.description,
           type: e.type || 'other',
-          date: e.start_date,
+          date: String(e.start_date),
           entities: entityData,
           significance_score: e.significance || 'medium',
           file_path: null,
@@ -418,7 +402,7 @@ export const timelineRepository = {
         };
       });
 
-      return mappedEvents;
+      return withTimelineEditorial(mappedEvents, filters);
     } catch (error) {
       logger.error({ err: error }, 'Error getting timeline events');
       throw error;

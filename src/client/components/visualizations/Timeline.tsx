@@ -34,6 +34,8 @@ export interface TimelineEvent {
     | 'incident'
     | 'other';
   file: string;
+  sources?: Array<{ label: string; url: string; documentId?: number }>;
+  datePrecision?: 'day' | 'month';
   entities: (string | EntityLink)[];
   significance: 'high' | 'medium' | 'low';
   is_curated?: boolean;
@@ -205,6 +207,8 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
           .map((event: Record<string, unknown>) => ({
             id: String(event.id || ''),
             date: new Date(event.date as string),
+            datePrecision: event.date_precision === 'month' ? 'month' : 'day',
+            sources: (event.sources as TimelineEvent['sources']) ?? [],
             title: (event.title as string | undefined) || 'Untitled Event',
             description:
               (event.description as string | undefined) ||
@@ -241,11 +245,12 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
     }
   };
 
-  const formatDate = (date: Date): string => {
+  const formatDate = (date: Date, precision: TimelineEvent['datePrecision']): string => {
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
-      day: 'numeric',
+      ...(precision === 'month' ? {} : { day: 'numeric' }),
+      timeZone: 'UTC',
     });
   };
 
@@ -452,8 +457,8 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
             }
           >
             {sortedEvents.map((event, index) => {
-              const year = event.date.getFullYear();
-              const prevYear = index > 0 ? sortedEvents[index - 1].date.getFullYear() : null;
+              const year = event.date.getUTCFullYear();
+              const prevYear = index > 0 ? sortedEvents[index - 1].date.getUTCFullYear() : null;
               const showYearDivider = year !== prevYear;
 
               return (
@@ -479,7 +484,9 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
                         {event.is_curated && (
                           <span className={styles.keyEventBadge}>KEY EVENT</span>
                         )}
-                        <span className={styles.datePill}>{formatDate(event.date)}</span>
+                        <span className={styles.datePill}>
+                          {formatDate(event.date, event.datePrecision)}
+                        </span>
                       </div>
 
                       <h3 className={styles.eventTitle}>{event.title}</h3>
@@ -545,7 +552,9 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
                 <div className={styles.modalRow}>
                   <div className={styles.modalInfoBox}>
                     <span className={styles.modalLabel}>Date</span>
-                    <span className={styles.modalValue}>{formatDate(selectedEvent.date)}</span>
+                    <span className={styles.modalValue}>
+                      {formatDate(selectedEvent.date, selectedEvent.datePrecision)}
+                    </span>
                   </div>
                   <div className={styles.modalInfoBox}>
                     <span className={styles.modalLabel}>Type</span>
@@ -566,6 +575,30 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
                     {selectedEvent.is_curated ? 'Related Documentation' : 'Source Document'}
                   </span>
 
+                  {(selectedEvent.sources ?? []).map((item) =>
+                    item.documentId ? (
+                      <Link
+                        key={item.url}
+                        to={item.url}
+                        state={backLinkState}
+                        onClick={() => setSelectedEvent(null)}
+                        className={styles.supportingDocItem}
+                      >
+                        {item.label}
+                        <span className={styles.sourceBadge}>Archive</span>
+                      </Link>
+                    ) : (
+                      <a
+                        key={item.url}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.supportingDocItem}
+                      >
+                        {item.label}
+                      </a>
+                    ),
+                  )}
                   {selectedEvent.related_document ? (
                     <Link
                       to={`/documents?id=${selectedEvent.related_document.id}`}
@@ -598,7 +631,7 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
                         Open PDF
                       </a>
                     </div>
-                  ) : (
+                  ) : selectedEvent.sources?.length ? null : (
                     <div className={styles.mutedEmptyText}>
                       No direct document linked to this event.
                     </div>
@@ -607,20 +640,28 @@ export const Timeline: React.FC<TimelineProps> = React.memo(({ className = '' })
 
                 {selectedEvent.support && selectedEvent.support.top_documents.length > 0 && (
                   <div>
-                    <span className={styles.modalSectionLabel}>Supporting Documents</span>
+                    <span className={styles.modalSectionLabel}>
+                      Documents mentioning related people
+                    </span>
                     <div className={styles.supportingDocsList}>
-                      {selectedEvent.support.top_documents.map((doc) => (
-                        <Link
-                          key={doc.id}
-                          to={`/documents?id=${doc.id}`}
-                          state={backLinkState}
-                          onClick={() => setSelectedEvent(null)}
-                          className={styles.supportingDocItem}
-                        >
-                          <Icon name="FileText" className={styles.inlineIcon} />
-                          <span className={styles.supportingDocText}>{doc.name}</span>
-                        </Link>
-                      ))}
+                      {selectedEvent.support.top_documents
+                        .filter(
+                          (doc) =>
+                            doc.id !== selectedEvent.related_document?.id &&
+                            !selectedEvent.sources?.some((source) => source.documentId === doc.id),
+                        )
+                        .map((doc) => (
+                          <Link
+                            key={doc.id}
+                            to={`/documents?id=${doc.id}`}
+                            state={backLinkState}
+                            onClick={() => setSelectedEvent(null)}
+                            className={styles.supportingDocItem}
+                          >
+                            <Icon name="FileText" className={styles.inlineIcon} />
+                            <span className={styles.supportingDocText}>{doc.name}</span>
+                          </Link>
+                        ))}
                     </div>
                   </div>
                 )}
