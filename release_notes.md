@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.14 - 2026-12-23 - Search reviewed Set 12 documents
+
+### Fixes
+
+- Link the DOJ directory to full-text search for the 27 reviewed documents.
+- Limit optional fuzzy name matching to 1.5 seconds so document searches can finish.
+
 ## 22.10.13 - 2026-12-23 - Production bundle checks
 
 ### Fixes

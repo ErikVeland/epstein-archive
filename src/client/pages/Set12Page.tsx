@@ -24,8 +24,13 @@ export default function Set12Page() {
         <h1>DOJ Data Set 12</h1>
         <p>175 documents · 2,571 pages · DOJ listing from 19 December 2026</p>
         <p>
-          Search by file number. The links open PDFs on the Department of Justice website. This
-          directory does not search the text inside the files.
+          <Link to="/documents?source=DOJ%20Data%20Set%2012">
+            Search the text of reviewed Set 12 documents
+          </Link>
+        </p>
+        <p>
+          The directory below lists all 175 file numbers. These links open the PDFs on the
+          Department of Justice website.
         </p>
         <p>
           <strong>Content warning</strong> — The documents may describe sexual abuse and violence

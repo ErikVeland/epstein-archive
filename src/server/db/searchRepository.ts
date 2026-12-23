@@ -64,20 +64,25 @@ function buildPrefixQuery(phrase: string): string {
   return tokens.length > 0 ? tokens.map((w) => `${w}:*`).join(' & ') : '';
 }
 
-async function loadEntityFallbackRows(searchTerm: string, limit: number) {
+export async function loadEntityFallbackRows(searchTerm: string, limit: number) {
   if (!searchTerm || limit <= 0) return { rows: [] };
 
   const partialPattern = `%${searchTerm}%`;
   const normalizedSearchTerm = searchTerm.toLowerCase();
-  return getApiPool().query<{
-    id: number | string;
-    fullName: string | null;
-    primaryRole: string | null;
-    aliases: string | null;
-    redFlagRating: number | string | null;
-    similarityScore: number | string | null;
-  }>(
-    `
+  const client = await getApiPool().connect();
+  let discard = false;
+  try {
+    await client.query('BEGIN READ ONLY');
+    await client.query("SET LOCAL statement_timeout = '1500ms'");
+    return await client.query<{
+      id: number | string;
+      fullName: string | null;
+      primaryRole: string | null;
+      aliases: string | null;
+      redFlagRating: number | string | null;
+      similarityScore: number | string | null;
+    }>(
+      `
       SELECT
         e.id,
         e.full_name AS "fullName",
@@ -115,8 +120,16 @@ async function loadEntityFallbackRows(searchTerm: string, limit: number) {
         e.id DESC
       LIMIT $3
     `,
-    [partialPattern, normalizedSearchTerm, limit],
-  );
+      [partialPattern, normalizedSearchTerm, limit],
+    );
+  } finally {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      discard = true;
+    }
+    client.release(discard);
+  }
 }
 
 async function searchEntityLexicalRows(
