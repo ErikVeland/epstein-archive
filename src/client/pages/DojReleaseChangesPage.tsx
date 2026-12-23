@@ -17,6 +17,7 @@ export default function DojReleaseChangesPage() {
           Records the Department of Justice has removed or changed since release, where we can
           verify what happened.
         </p>
+        <Link to="/data-set-12">Browse all 175 DOJ Data Set 12 records</Link>
       </header>
       <section>
         <h2>Documented changes</h2>

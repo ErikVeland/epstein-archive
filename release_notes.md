@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.11 - 2026-12-23 - DOJ Data Set 12 directory and interview correspondence
+
+### Features
+
+- Search 175 Data Set 12 records by file number and open the official DOJ PDFs.
+- Require an adult acknowledgment and a separate action to show links to a sensitive interview email.
+
 ## 22.10.10 - 2026-12-23 - Direct support link
 
 ### Fixes

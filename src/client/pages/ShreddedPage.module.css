@@ -83,3 +83,34 @@
     1.1rem/1.6 Georgia,
     serif;
 }
+
+.warning {
+  margin: 2rem 0;
+  max-width: 72ch;
+  padding: 1.25rem;
+  border: 2px solid #e5c48b;
+  border-radius: 8px;
+  background: #282323;
+}
+.warning h2 {
+  color: #e5c48b;
+}
+.warning input[type='checkbox'] {
+  width: 1.2rem;
+  height: 1.2rem;
+  vertical-align: middle;
+}
+.warning button {
+  display: block;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #e5c48b;
+  color: #111b24;
+  cursor: pointer;
+}
+.warning button:disabled {
+  background: #646064;
+  color: white;
+  cursor: not-allowed;
+}

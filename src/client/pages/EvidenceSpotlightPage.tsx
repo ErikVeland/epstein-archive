@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '@client/components/common/SEO';
 import styles from './ShreddedPage.module.css';
@@ -8,6 +9,55 @@ const fbiInterviewReports = [
   { id: 'EFTA02858491', set: 12, interview: 3 },
   { id: 'EFTA02858495', set: 12, interview: 4 },
 ] as const;
+
+function InterviewCorrespondence() {
+  const [stage, setStage] = useState<'closed' | 'confirmed' | 'open'>('closed');
+  const open = stage === 'open';
+
+  return (
+    <section className={styles.warning} aria-labelledby="interview-warning">
+      <h2 id="interview-warning">Content warning · Adults only</h2>
+      <p id="interview-risk">
+        This email contains graphic descriptions of alleged sexual assault and extreme violence
+        against children. The allegations are unverified.
+      </p>
+      {!open && (
+        <label>
+          <input
+            type="checkbox"
+            checked={stage === 'confirmed'}
+            onChange={(event) => setStage(event.target.checked ? 'confirmed' : 'closed')}
+          />{' '}
+          I am 18 or older and understand the content warning.
+        </label>
+      )}
+      <button
+        type="button"
+        aria-describedby="interview-risk"
+        aria-expanded={open}
+        disabled={stage === 'closed'}
+        onClick={() => setStage(open ? 'closed' : 'open')}
+      >
+        {open ? 'Hide details and links' : 'Show details and source links'}
+      </button>
+      {open && (
+        <div data-nosnippet="">
+          <h3>28 August 2019 · Interview Of Purported Epstein Victim</h3>
+          <p>
+            Investigators exchanged emails about an interview. On page 2, the writer reports that
+            the interviewee provided no supporting evidence or witnesses to contact. The emails do
+            not establish that the alleged events occurred.
+          </p>
+          <Link to="/documents/1214495">View archive record EFTA00147661</Link>
+          {' · '}
+          <a href="https://www.justice.gov/epstein/files/DataSet%209/EFTA00147661.pdf">
+            Open DOJ PDF (3 pages)
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function EvidenceSpotlightPage() {
   return (
@@ -24,6 +74,7 @@ export default function EvidenceSpotlightPage() {
           A conviction, a charge and a mention in a file mean different things. Being named in a
           document is not evidence of wrongdoing.
         </p>
+        <Link to="/data-set-12">Browse all 175 DOJ Data Set 12 records</Link>
       </header>
       <section>
         <h2>Maxwell conviction upheld</h2>
@@ -107,6 +158,7 @@ export default function EvidenceSpotlightPage() {
           Email to Epstein · EFTA01062797 (DOJ PDF)
         </a>
       </section>
+      <InterviewCorrespondence />
     </article>
   );
 }

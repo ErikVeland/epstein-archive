@@ -97,3 +97,11 @@ it('ships actual source assets for the published document spotlights', () => {
     ).toBeGreaterThan(1_000);
   }
 });
+
+it('lists the 175 official Set 12 files and their physical page counts', async () => {
+  const { default: Set12Page } = await import('../client/pages/Set12Page');
+  const html = render(<Set12Page />);
+  const ids = html.match(/DataSet%2012\/EFTA\d{8}\.pdf/g) ?? [];
+  expect(new Set(ids).size).toBe(175);
+  expect([...html.matchAll(/· (\d+) pages?</g)].reduce((n, m) => n + Number(m[1]), 0)).toBe(2571);
+});

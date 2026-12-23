@@ -121,6 +121,7 @@ const PeoplePageElement: React.FC<{
 );
 
 const TransparencyBillPage = React.lazy(() => import('../pages/TransparencyBillPage'));
+const Set12Page = React.lazy(() => import('../pages/Set12Page'));
 const EvidenceSpotlightPage = React.lazy(() => import('../pages/EvidenceSpotlightPage'));
 const DojReleaseChangesPage = React.lazy(() => import('../pages/DojReleaseChangesPage'));
 const ShreddedPage = React.lazy(() => import('../pages/ShreddedPage'));
@@ -129,6 +130,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
   const isReadOnlyRoute =
     props.location.pathname === '/hr185' ||
     props.location.pathname === '/shredded' ||
+    props.location.pathname === '/data-set-12' ||
     props.location.pathname === '/evidence-spotlight' ||
     props.location.pathname === '/doj-release-changes' ||
     props.location.pathname === '/login' ||
@@ -191,6 +193,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
           </>
         }
       />
+      <Route path="/data-set-12" element={<Set12Page />} />
       <Route path="/evidence-spotlight" element={<EvidenceSpotlightPage />} />
       <Route path="/doj-release-changes" element={<DojReleaseChangesPage />} />
       <Route path="/people" element={<PeoplePageElement props={peopleProps} />} />
