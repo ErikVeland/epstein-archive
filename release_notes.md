@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.12 - 2026-12-23 - Data Set 12 navigation
+
+### Fixes
+
+- Link the file directory from the DOJ release list.
+- Use the shared controls for file search and the content warning.
+
 ## 22.10.11 - 2026-12-23 - DOJ Data Set 12 directory and interview correspondence
 
 ### Features

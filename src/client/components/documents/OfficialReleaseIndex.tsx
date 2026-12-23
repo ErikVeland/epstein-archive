@@ -12,6 +12,9 @@ export function OfficialReleaseIndex() {
         If a document is not in archive search yet, browse the original files on the DOJ site. The
         DOJ may ask you to confirm your age. These links do not depend on this archive’s index.
       </p>
+      <p>
+        <a href="/data-set-12">Search Data Set 12 by file number</a>
+      </p>
       <ul className={styles.releases}>
         {DOJ_DATA_SETS.map((set) => (
           <li key={set}>

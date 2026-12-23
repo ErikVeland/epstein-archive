@@ -1,3 +1,4 @@
+import { Input } from '@client/design-system/components/forms/Input';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '@client/components/common/SEO';
@@ -33,7 +34,7 @@ export default function Set12Page() {
         <label>
           File number
           <br />
-          <input
+          <Input
             type="search"
             placeholder="EFTA02730265"
             value={query}
@@ -46,7 +47,7 @@ export default function Set12Page() {
         {matches.map(([id, pages]) => (
           <li key={id}>
             <a
-              style={{ display: 'block' }}
+              className={styles.recordLink}
               href={'https://www.justice.gov/epstein/files/DataSet%2012/' + id + '.pdf'}
             >
               {id} · {pages} {pages === 1 ? 'page' : 'pages'}

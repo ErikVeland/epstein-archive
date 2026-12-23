@@ -114,3 +114,7 @@
   color: white;
   cursor: not-allowed;
 }
+
+.recordLink {
+  display: block;
+}

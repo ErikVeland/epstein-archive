@@ -1,3 +1,5 @@
+import { Button } from '@client/design-system/components/Button';
+import { Input } from '@client/design-system/components/forms/Input';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '@client/components/common/SEO';
@@ -23,7 +25,7 @@ function InterviewCorrespondence() {
       </p>
       {!open && (
         <label>
-          <input
+          <Input
             type="checkbox"
             checked={stage === 'confirmed'}
             onChange={(event) => setStage(event.target.checked ? 'confirmed' : 'closed')}
@@ -31,7 +33,7 @@ function InterviewCorrespondence() {
           I am 18 or older and understand the content warning.
         </label>
       )}
-      <button
+      <Button
         type="button"
         aria-describedby="interview-risk"
         aria-expanded={open}
@@ -39,7 +41,7 @@ function InterviewCorrespondence() {
         onClick={() => setStage(open ? 'closed' : 'open')}
       >
         {open ? 'Hide details and links' : 'Show details and source links'}
-      </button>
+      </Button>
       {open && (
         <div data-nosnippet="">
           <h3>28 August 2019 · Interview Of Purported Epstein Victim</h3>

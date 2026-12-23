@@ -112,9 +112,13 @@ export const useAppNavigation = () => {
     if (matchGuide) return 'guide';
     if (
       matchLanding ||
-      ['/shredded', '/hr185', '/doj-release-changes', '/evidence-spotlight'].includes(
-        location.pathname,
-      )
+      [
+        '/shredded',
+        '/hr185',
+        '/data-set-12',
+        '/doj-release-changes',
+        '/evidence-spotlight',
+      ].includes(location.pathname)
     )
       return 'landing';
     if (matchEntity || matchPeople || location.pathname === '/') return 'people';
