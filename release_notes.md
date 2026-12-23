@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.13 - 2026-12-23 - Production bundle checks
+
+### Fixes
+
+- Build the client in production mode so CI measures the JavaScript that readers download.
+
 ## 22.10.12 - 2026-12-23 - Data Set 12 navigation
 
 ### Fixes

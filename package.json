@@ -1,7 +1,7 @@
 {
   "name": "epstein-archive",
   "private": true,
-  "version": "22.10.12",
+  "version": "22.10.13",
   "description": "Epstein Archive Analyzer",
   "type": "module",
   "engines": {
@@ -14,7 +14,7 @@
     "prebuild:prod": "pnpm --filter @epstein/db build && pnpm schema:hash:check && pnpm type-check:server && pnpm check:schema-identifiers && pnpm check:unused && bash scripts/ci_pg_nuclear_gates.sh && STRICT_DESIGN_TOKENS=1 node --import tsx/esm scripts/check_design_token_usage.ts",
     "build:prod": "pnpm build:client && pnpm build:server",
     "postbuild:prod": "pnpm check:budget",
-    "build:client": "vite build",
+    "build:client": "NODE_ENV=production vite build",
     "build:server": "tsc -p tsconfig.server.json && pnpm check:server-runtime-imports",
     "type-check:server": "tsc -p tsconfig.server.json --noEmit",
     "start": "NODE_ENV=production RAW_CORPUS_BASE_PATH=./data node dist/server.js",
