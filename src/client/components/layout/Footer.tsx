@@ -134,7 +134,7 @@ const Footer: React.FC<FooterProps> = ({ onVersionClick }) => {
             <ul className={s.navList}>
               <li>
                 <a
-                  href="https://coff.ee/generik"
+                  href="https://buymeacoffee.com/generik"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={s.navLink}

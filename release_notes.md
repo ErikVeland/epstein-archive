@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.10 - 2026-12-23 - Direct support link
+
+### Fixes
+
+- Point the Coffee support link directly to Buy Me a Coffee.
+
 ## 22.10.9 - 2026-12-22 - Source-linked investigation timeline
 
 ### Features
