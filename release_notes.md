@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.15 - 2026-12-24 - Add a sourced FBI intake to Evidence Spotlight
+
+### Features
+
+- Link the June 2021 FBI intake and related tip summary, distinguish the allegations from investigative findings.
+
 ## 22.10.14 - 2026-12-23 - Search reviewed Set 12 documents
 
 ### Fixes

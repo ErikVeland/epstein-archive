@@ -113,6 +113,40 @@ export default function EvidenceSpotlightPage() {
           Federal court order identifying the four reports
         </a>
       </section>
+      <section aria-labelledby="fbi-golf-course-tip">
+        <h2 id="fbi-golf-course-tip">
+          FBI tip received 21 June 2021 · Allegations concerning a Trump golf course
+        </h2>
+        <p>
+          An FBI National Threat Operations Center intake records a caller’s allegation that Donald
+          Trump knew about and funded parties involving sexual exploitation of minors. The caller
+          claimed to possess recordings of Trump, Jeffrey Epstein and Ghislaine Maxwell discussing
+          the parties, and said the recordings had been sent to a lawyer. The caller also alleged
+          witnessing Robin Leach kill a girl at a party, and claimed that victims of several alleged
+          killings were buried on the property.
+        </p>
+        <p>
+          This is a record of an unverified tip, not an FBI finding, a sworn statement or proof of a
+          crime. The intake does not contain the alleged recordings or independent corroboration of
+          the claims. A separate FBI tip summary includes a similar golf-course allegation from
+          another complainant whom investigators deemed not credible; that assessment does not
+          establish the credibility of this caller.
+        </p>
+        <ul>
+          <li>
+            <Link to="/documents/127261">
+              FBI tip intake · EFTA01249507–08 (archive record, 2 pages)
+            </Link>
+            {' · '}
+            <a href="https://www.justice.gov/epstein/files/DataSet%209/EFTA01249507.pdf">DOJ PDF</a>
+          </li>
+          <li>
+            <Link to="/documents/317467">
+              Related FBI tip summary · EFTA01660651 (archive record)
+            </Link>
+          </li>
+        </ul>
+      </section>
       <section>
         <h2>Epstein’s 2019 federal charges</h2>
         <p>

@@ -70,6 +70,17 @@ it('links all four official FBI reports without equating witness statements with
   expect(html).toContain('USCOURTS-dcd-1_26-cv-01417-2.pdf#page=19');
 });
 
+it('links the June 2021 FBI intake and separates its allegations from investigative findings', () => {
+  const html = render(<EvidenceSpotlightPage />);
+  const section = html.slice(html.indexOf('<section aria-labelledby="fbi-golf-course-tip">'));
+  expect(section).toContain('href="/documents/127261"');
+  expect(section).toContain('DataSet%209/EFTA01249507.pdf');
+  expect(section).toContain('href="/documents/317467"');
+  expect(section).toContain('unverified tip, not an FBI finding');
+  expect(section).toContain('does not contain the alleged recordings');
+  expect(section).toContain('another complainant whom investigators deemed not credible');
+});
+
 it('links both released emails as correspondence, with attribution and limits', () => {
   const html = render(<EvidenceSpotlightPage />);
   const section = html.slice(html.indexOf('<section aria-labelledby="released-correspondence">'));
