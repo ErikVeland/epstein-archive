@@ -7,6 +7,7 @@ import { useBackLinkState } from '@client/hooks/useReliableBackNavigation';
 import { SEO } from '@client/components/common/SEO';
 import { cn } from '@client/utils/cn';
 import styles from './MediaAndArticlesTab.module.css';
+import { MEDIA_REVIEW_COLLECTIONS, reviewCollectionForPath } from '@shared/mediaReviewCollections';
 
 import { Button } from '@client/design-system/lib';
 
@@ -42,6 +43,16 @@ export const MediaAndArticlesTab: React.FC = () => {
   };
 
   const activeSubTab = getActiveSubTab();
+  const reviewCollection = reviewCollectionForPath(location.pathname);
+  const reviewMeta = reviewCollection ? MEDIA_REVIEW_COLLECTIONS[reviewCollection] : null;
+  const effectiveShareMetadata = reviewMeta
+    ? {
+        title: reviewMeta.title,
+        description: reviewMeta.description,
+        image: `${window.location.origin}/epstein-files.jpg`,
+        imageAlt: 'Epstein Files archive',
+      }
+    : shareMetadata;
   const shareUrl = useMemo(
     () => `${window.location.origin}${location.pathname}${location.search}`,
     [location.pathname, location.search],
@@ -63,6 +74,7 @@ export const MediaAndArticlesTab: React.FC = () => {
   }, [backLinkState, location.pathname, location.search, navigate]);
 
   useEffect(() => {
+    if (reviewCollection) return;
     let cancelled = false;
     const params = new URLSearchParams(location.search);
     const albumId = params.get('albumId');
@@ -157,13 +169,13 @@ export const MediaAndArticlesTab: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, reviewCollection]);
 
   const navigateToTab = (tab: string) => {
     navigate(
       {
         pathname: `/media/${tab}`,
-        search: location.search,
+        search: reviewCollection ? '' : location.search,
       },
       { state: backLinkState },
     );
@@ -175,22 +187,22 @@ export const MediaAndArticlesTab: React.FC = () => {
   return (
     <div className={styles.container}>
       <SEO
-        title={shareMetadata?.title || 'Epstein Media Archive'}
+        title={effectiveShareMetadata?.title || 'Epstein Media Archive'}
         description={
-          shareMetadata?.description ||
+          effectiveShareMetadata?.description ||
           'Explore photos, audio, and video records linked to the Epstein files archive.'
         }
-        image={shareMetadata?.image || `${window.location.origin}/epstein-files.jpg`}
-        imageAlt={shareMetadata?.imageAlt || 'Epstein media archive'}
+        image={effectiveShareMetadata?.image || `${window.location.origin}/epstein-files.jpg`}
+        imageAlt={effectiveShareMetadata?.imageAlt || 'Epstein media archive'}
         type="article"
         url={shareUrl}
         canonical={shareUrl}
         schema={{
           '@context': 'https://schema.org',
           '@type': 'MediaGallery',
-          name: shareMetadata?.title || 'Epstein Media Archive',
+          name: effectiveShareMetadata?.title || 'Epstein Media Archive',
           description:
-            shareMetadata?.description ||
+            effectiveShareMetadata?.description ||
             'Photos, audio, and video records from the Epstein Files archive.',
           url: shareUrl,
         }}
@@ -246,7 +258,7 @@ export const MediaAndArticlesTab: React.FC = () => {
               </div>
             )}
             {activeSubTab === 'photos' && (
-              <div className={styles.tabPanel}>
+              <div className={styles.tabPanel} key={location.pathname}>
                 <ScopedErrorBoundary>
                   <MediaTab />
                 </ScopedErrorBoundary>

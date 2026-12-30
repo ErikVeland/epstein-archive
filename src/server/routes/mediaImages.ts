@@ -83,6 +83,7 @@ const mediaImagesQuerySchema = z.object({
       .optional(),
     sortOrder: z.enum(['asc', 'desc', 'ASC', 'DESC']).optional(),
     slim: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
+    reviewCollection: z.enum(['confirmed-fake', 'unconfirmed-claims']).optional(),
     verificationStatus: z.string().optional(),
     minRedFlagRating: z.coerce.number().int().min(0).max(5).optional(),
     hasPeople: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
@@ -123,6 +124,11 @@ router.get('/images', validate(mediaImagesQuerySchema), async (req, res, next) =
 
     const { mediaItems, total } = await mediaRepository.getMediaItemsPaginated(page, limit, {
       albumId: query.albumId ? Number(query.albumId) : undefined,
+      reviewCollection:
+        query.reviewCollection === 'confirmed-fake' ||
+        query.reviewCollection === 'unconfirmed-claims'
+          ? query.reviewCollection
+          : undefined,
       tagId: query.tagId ? Number(query.tagId) : undefined,
       personId: query.personId ? Number(query.personId) : undefined,
       documentId: query.documentId ? Number(query.documentId) : undefined,

@@ -1,4 +1,8 @@
 import { entityShareDetails } from './shared/entityShare.js';
+import {
+  MEDIA_REVIEW_COLLECTIONS,
+  reviewCollectionForPath,
+} from './shared/mediaReviewCollections.js';
 import express, { Express, Request, Response } from 'express';
 import cors, { CorsOptions } from 'cors';
 import helmet from 'helmet';
@@ -897,7 +901,8 @@ export class App {
       if (!req.path.startsWith('/media')) return false;
       const itemId = String(req.query.id || req.query.photoId || '').trim();
       const albumId = String(req.query.albumId || '').trim();
-      if (!itemId && !albumId) return false;
+      const reviewCollection = reviewCollectionForPath(req.path);
+      if (!itemId && !albumId && !reviewCollection) return false;
 
       const baseUrl = `${req.protocol}://${req.get('host')}`;
       const canonical = `${baseUrl}${req.originalUrl}`;
@@ -908,7 +913,12 @@ export class App {
       let image = `${baseUrl}/epstein-files.jpg`;
       let imageAlt = 'Epstein Files media preview';
 
-      if (itemId) {
+      if (reviewCollection) {
+        const review = MEDIA_REVIEW_COLLECTIONS[reviewCollection];
+        title = review.title;
+        description = review.description;
+        imageAlt = 'Epstein Files archive';
+      } else if (itemId) {
         const numericId = Number(itemId);
         if (!Number.isNaN(numericId) && numericId > 0) {
           const mediaItem = await mediaRepository.getMediaItemById(numericId);

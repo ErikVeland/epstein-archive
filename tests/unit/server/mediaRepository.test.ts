@@ -48,4 +48,36 @@ describe('mediaRepository.getMediaItems', () => {
     expect(listSql).toContain("m.verification_status = 'source_verified'");
     expect(listSql).toContain(') DESC, m.created_at DESC, m.id DESC');
   });
+
+  it('keeps default evidence queries excluded and explicitly scopes review galleries by bound album name', async () => {
+    const { mediaRepository } = await import('../../../src/server/db/mediaRepository');
+    for (const [slug, name] of [
+      ['confirmed-fake', 'Confirmed Fake'],
+      ['unconfirmed-claims', 'Unconfirmed Claims'],
+    ] as const) {
+      queryMock.mockReset();
+      queryMock.mockResolvedValueOnce({ rows: [{ total: 0 }] }).mockResolvedValueOnce({ rows: [] });
+      await mediaRepository.getMediaItemsPaginated(1, 24, {
+        fileType: 'image',
+        reviewCollection: slug,
+        excludeTextScans: true,
+      });
+      for (const [sql, params] of queryMock.mock.calls) {
+        expect(String(sql)).toContain('review_album.name = $1::text');
+        expect(params[0]).toBe(name);
+        expect(String(sql)).toContain("source_file_status', '') <> 'missing'");
+        expect(String(sql)).not.toContain(
+          "visual_classification', '') IN ('document_scan', 'graphic')",
+        );
+        expect(String(sql)).not.toContain('evidence_scope_album');
+      }
+    }
+    queryMock.mockReset();
+    queryMock.mockResolvedValueOnce({ rows: [{ total: 0 }] }).mockResolvedValueOnce({ rows: [] });
+    await mediaRepository.getMediaItemsPaginated(1, 24, { fileType: 'image', albumId: 1 });
+    for (const [sql] of queryMock.mock.calls) {
+      expect(String(sql)).toContain('evidence_scope_album');
+      expect(String(sql)).not.toContain('review_album.name');
+    }
+  });
 });

@@ -294,6 +294,7 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
   const {
     albums,
     images,
+    reviewCollection,
     selectedAlbum,
     selectedTag,
     selectedPerson,
@@ -627,10 +628,16 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
               </Box>
               <Stack gap="none">
                 <LqText variant="h2" weight="bold">
-                  Images
+                  {reviewCollection === 'confirmed-fake'
+                    ? 'Confirmed Fake'
+                    : reviewCollection === 'unconfirmed-claims'
+                      ? 'Unconfirmed Claims'
+                      : 'Images'}
                 </LqText>
                 <LqText variant="xs" color="muted" style={css({ textTransform: 'uppercase' })}>
-                  Forensic Archive • {totalCount} Browseable / {libraryTotalCount} Records
+                  {reviewCollection
+                    ? `Review material • ${totalCount} records`
+                    : `Forensic Archive • ${totalCount} Browseable / ${libraryTotalCount} Records`}
                 </LqText>
               </Stack>
             </Flex>
@@ -680,18 +687,20 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
                   >
                     <Icon name="Users" size="sm" />
                   </Button>
-                  <Button
-                    variant={!excludeTextScans ? 'accent-solid' : 'glass'}
-                    size="sm"
-                    onClick={() => setExcludeTextScans(!excludeTextScans)}
-                    title={
-                      excludeTextScans
-                        ? 'Show all image objects'
-                        : 'Hide scans and low-information graphics'
-                    }
-                  >
-                    <Icon name="Image" size="sm" />
-                  </Button>
+                  {!reviewCollection && (
+                    <Button
+                      variant={!excludeTextScans ? 'accent-solid' : 'glass'}
+                      size="sm"
+                      onClick={() => setExcludeTextScans(!excludeTextScans)}
+                      title={
+                        excludeTextScans
+                          ? 'Show all image objects'
+                          : 'Hide scans and low-information graphics'
+                      }
+                    >
+                      <Icon name="Image" size="sm" />
+                    </Button>
+                  )}
                 </Flex>
 
                 <Box className={styles.controlsDivider} />
@@ -793,20 +802,20 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
 
           <Stack grow className={styles.mainContent}>
             {/* Forensic Warning Banners */}
-            {selectedAlbum && currentAlbum?.name.match(/Fake|Unconfirmed/i) && (
+            {reviewCollection && (
               <Surface variant="glass-strong" className={styles.warningBanner}>
                 <Flex align="start" gap="md">
                   <Icon name="AlertTriangle" size="lg" color="danger" />
                   <Stack gap="xs">
                     <LqText variant="small" weight="bold" color="danger">
-                      {currentAlbum.name.includes('Fake')
-                        ? 'Confirmed Forensic Manipulation'
-                        : 'Unverified Intelligence'}
+                      {reviewCollection === 'confirmed-fake'
+                        ? 'Confirmed Fake — retained for debunking'
+                        : 'Unconfirmed Claims — retained for review'}
                     </LqText>
                     <LqText variant="xxs">
-                      {currentAlbum.name.includes('Fake')
-                        ? 'This material has been confirmed as AI-generated or manipulated intelligence designed to discredit investigation proceeds.'
-                        : 'This content lacks definitive provenance. Analytical skepticism is required during forensic review.'}
+                      {reviewCollection === 'confirmed-fake'
+                        ? 'These images are catalogued as fake or manipulated. They are not authentic evidence. Consult the context and sources for each record.'
+                        : 'These images have unverified claims. Their inclusion does not establish authenticity or implicate the people depicted.'}
                     </LqText>
                   </Stack>
                 </Flex>

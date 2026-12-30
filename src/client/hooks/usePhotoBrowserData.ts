@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  MEDIA_REVIEW_COLLECTIONS,
+  reviewCollectionForName,
+  reviewCollectionForPath,
+  type MediaReviewSlug,
+} from '@shared/mediaReviewCollections';
 import { apiClient } from '@client/services/apiClient';
 import { Album, MediaImage, MediaStats, MediaTag } from '@client/types/media.types';
 
@@ -193,13 +199,18 @@ function reducer(state: PhotoBrowserState, action: PhotoBrowserAction): PhotoBro
   }
 }
 
-function buildImageQuery(filters: PhotoBrowserFilters, page: number): string {
+function buildImageQuery(
+  filters: PhotoBrowserFilters,
+  page: number,
+  reviewCollection: MediaReviewSlug | null,
+): string {
   const params = new URLSearchParams();
-  if (filters.selectedAlbum) params.append('albumId', filters.selectedAlbum.toString());
+  if (reviewCollection) params.append('reviewCollection', reviewCollection);
+  else if (filters.selectedAlbum) params.append('albumId', filters.selectedAlbum.toString());
   if (filters.selectedTag) params.append('tagId', filters.selectedTag.toString());
   if (filters.selectedPerson) params.append('personId', filters.selectedPerson.toString());
   if (filters.hasPeopleOnly) params.append('hasPeople', 'true');
-  if (filters.excludeTextScans) params.append('excludeTextScans', 'true');
+  if (filters.excludeTextScans && !reviewCollection) params.append('excludeTextScans', 'true');
   if (filters.searchQuery.trim()) params.append('search', filters.searchQuery.trim());
   params.append('sortField', filters.sortField);
   params.append('sortOrder', filters.sortOrder);
@@ -245,6 +256,8 @@ async function fetchBrowseableTotalCount(): Promise<number> {
 
 export function usePhotoBrowserData() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const reviewCollection = reviewCollectionForPath(location.pathname);
   const [state, dispatch] = useReducer(reducer, undefined, buildInitialState);
   const requestKeyRef = useRef<string | null>(null);
   const loadMoreKeyRef = useRef<string | null>(null);
@@ -252,7 +265,8 @@ export function usePhotoBrowserData() {
   const querySignature = useMemo(
     () =>
       JSON.stringify({
-        selectedAlbum: state.filters.selectedAlbum,
+        reviewCollection,
+        selectedAlbum: reviewCollection ? null : state.filters.selectedAlbum,
         selectedTag: state.filters.selectedTag,
         selectedPerson: state.filters.selectedPerson,
         hasPeopleOnly: state.filters.hasPeopleOnly,
@@ -261,7 +275,7 @@ export function usePhotoBrowserData() {
         searchQuery: state.filters.searchQuery.trim(),
         excludeTextScans: state.filters.excludeTextScans,
       }),
-    [state.filters],
+    [state.filters, reviewCollection],
   );
 
   // Bootstrap data: albums, tags, and library total count via useQuery
@@ -278,7 +292,7 @@ export function usePhotoBrowserData() {
       return {
         albums:
           albumsResult.status === 'fulfilled' && Array.isArray(albumsResult.value)
-            ? albumsResult.value
+            ? albumsResult.value.map((album) => ({ ...album, id: Number(album.id) }))
             : ([] as Album[]),
         availableTags:
           tagsResult.status === 'fulfilled' && Array.isArray(tagsResult.value)
@@ -292,7 +306,10 @@ export function usePhotoBrowserData() {
     staleTime: 60_000,
   });
 
-  const albums = bootstrapData?.albums ?? [];
+  const albums = useMemo(() => bootstrapData?.albums ?? [], [bootstrapData?.albums]);
+  const reviewAlbum = reviewCollection
+    ? albums.find((album) => album.name === MEDIA_REVIEW_COLLECTIONS[reviewCollection].name)
+    : undefined;
   const availableTags = bootstrapData?.availableTags ?? [];
   const libraryTotalCount = bootstrapData?.libraryTotalCount ?? 0;
   const browseableTotalCount = bootstrapData?.browseableTotalCount ?? 0;
@@ -300,7 +317,7 @@ export function usePhotoBrowserData() {
 
   const runPageFetch = useCallback(
     async (page: number, append: boolean, signal?: AbortSignal) => {
-      const endpoint = buildImageQuery(state.filters, page);
+      const endpoint = buildImageQuery(state.filters, page, reviewCollection);
       const requestKey = `${querySignature}:${page}:${append ? 'append' : 'replace'}`;
       const cacheKey = `${querySignature}:${page}`;
       requestKeyRef.current = requestKey;
@@ -364,14 +381,14 @@ export function usePhotoBrowserData() {
         }
       }
     },
-    [querySignature, state.filters],
+    [querySignature, reviewCollection, state.filters],
   );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
 
-    if (state.filters.selectedAlbum)
+    if (!reviewCollection && state.filters.selectedAlbum)
       url.searchParams.set('albumId', state.filters.selectedAlbum.toString());
     else url.searchParams.delete('albumId');
 
@@ -395,6 +412,7 @@ export function usePhotoBrowserData() {
     navigate(nextUrl, { replace: true });
   }, [
     navigate,
+    reviewCollection,
     state.filters.hasPeopleOnly,
     state.filters.selectedAlbum,
     state.filters.selectedPerson,
@@ -409,9 +427,29 @@ export function usePhotoBrowserData() {
     return () => controller.abort();
   }, [querySignature, runPageFetch]);
 
-  const setSelectedAlbum = useCallback((value: number | null) => {
-    dispatch({ type: 'SET_FILTER', key: 'selectedAlbum', value });
-  }, []);
+  const setSelectedAlbum = useCallback(
+    (value: number | null) => {
+      const album = albums.find((entry) => entry.id === value);
+      const slug = album ? reviewCollectionForName(album.name) : null;
+      if (slug) {
+        if (reviewCollection !== slug) navigate(`/media/${slug}`);
+        return;
+      }
+      if (reviewCollection) {
+        navigate(value ? `/media/photos?albumId=${value}` : '/media/photos');
+        return;
+      }
+      dispatch({ type: 'SET_FILTER', key: 'selectedAlbum', value });
+    },
+    [albums, navigate, reviewCollection],
+  );
+
+  useEffect(() => {
+    if (reviewCollection || !state.filters.selectedAlbum) return;
+    const album = albums.find((entry) => entry.id === state.filters.selectedAlbum);
+    const slug = album ? reviewCollectionForName(album.name) : null;
+    if (slug) navigate(`/media/${slug}`, { replace: true });
+  }, [albums, navigate, reviewCollection, state.filters.selectedAlbum]);
 
   const setSelectedTag = useCallback((value: number | null) => {
     dispatch({ type: 'SET_FILTER', key: 'selectedTag', value });
@@ -486,6 +524,9 @@ export function usePhotoBrowserData() {
   return {
     ...state,
     ...state.filters,
+    reviewCollection,
+    selectedAlbum: reviewCollection ? (reviewAlbum?.id ?? null) : state.filters.selectedAlbum,
+    excludeTextScans: reviewCollection ? false : state.filters.excludeTextScans,
     albums,
     availableTags,
     libraryTotalCount,

@@ -18,6 +18,23 @@ test.describe('SSR OG meta tags', () => {
     expect(html).toContain('<title>Epstein Media Album 1 | Epstein Files Archive</title>');
   });
 
+  test('review media share routes use neutral archive previews and explicit context', async ({
+    request,
+  }) => {
+    for (const [slug, title] of [
+      ['confirmed-fake', 'Confirmed Fake'],
+      ['unconfirmed-claims', 'Unconfirmed Claims'],
+    ]) {
+      const res = await request.get(`${BASE}/media/${slug}`);
+      expect(res.ok()).toBeTruthy();
+      const html = await res.text();
+      expect(html).toContain(`<title>${title}:`);
+      expect(html).toContain(`property="og:title" content="${title}:`);
+      expect(html).toMatch(/property="og:image" content="[^"]+\/epstein-files.jpg"/);
+      expect(html).not.toContain('property="og:image" content="' + BASE + '/api/media/images/');
+    }
+  });
+
   test('evidence page returns item title in og:title', async ({ request }) => {
     // Get a valid evidence ID first
     const listRes = await request.get(`${BASE}/api/evidence?page=1&limit=1`);

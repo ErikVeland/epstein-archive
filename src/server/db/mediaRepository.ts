@@ -4,6 +4,10 @@ import { logger } from '../services/Logger.js';
 import { resolveCanonicalEntityId } from '../utils/id_utils.js';
 import { ENTITY_TAB_LIMIT_CAP } from '../utils/paginationGuards.js';
 import { browsableVisualMediaWhereSql, normalMediaEvidenceWhereSql } from './mediaEvidenceScope.js';
+import {
+  MEDIA_REVIEW_COLLECTIONS,
+  type MediaReviewSlug,
+} from '../../shared/mediaReviewCollections.js';
 
 export interface MediaItem {
   id: number;
@@ -517,6 +521,7 @@ export const mediaRepository = {
       minRedFlagRating?: number;
       fileType?: string; // 'image' or 'audio' or mimetype
       albumId?: number;
+      reviewCollection?: MediaReviewSlug;
       sortBy?:
         | 'interest'
         | 'title'
@@ -546,12 +551,23 @@ export const mediaRepository = {
       }
     }
 
-    const whereParts: string[] = [normalMediaEvidenceWhereSql('m')];
     const queryParams: Array<string | number | bigint | null> = [];
     const addParam = (value: string | number | bigint | null) => {
       queryParams.push(value);
       return `$${queryParams.length}`;
     };
+    // Review gallery is opt-in, exact album only. Ordinary evidence calls keep the
+    // original predicate; the only caller supplying this field is the image route.
+    const reviewCollection = filters?.reviewCollection;
+    const whereParts: string[] = reviewCollection
+      ? [
+          `m.file_type LIKE 'image/%'`,
+          `COALESCE(m.metadata_json->>'source_file_status', '') <> 'missing'`,
+          `EXISTS (SELECT 1 FROM media_albums review_album
+            WHERE review_album.id = m.album_id
+            AND review_album.name = ${addParam(MEDIA_REVIEW_COLLECTIONS[reviewCollection].name)}::text)`,
+        ]
+      : [normalMediaEvidenceWhereSql('m')];
 
     if (filters?.entityId) {
       const p = addParam(BigInt(filters.entityId));
@@ -631,7 +647,7 @@ export const mediaRepository = {
         )`,
       );
     }
-    if (filters?.excludeTextScans) {
+    if (filters?.excludeTextScans && !reviewCollection) {
       whereParts.push(browsableVisualMediaWhereSql('m'));
     }
 

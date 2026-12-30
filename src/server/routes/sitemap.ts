@@ -25,6 +25,8 @@ const COLLECTION_URLS: CollectionEntry[] = [
   { loc: `${ORIGIN}/documents`, changefreq: 'hourly', priority: '0.9' },
   { loc: `${ORIGIN}/people`, changefreq: 'daily', priority: '0.8' },
   { loc: `${ORIGIN}/media`, changefreq: 'daily', priority: '0.8' },
+  { loc: `${ORIGIN}/media/confirmed-fake`, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${ORIGIN}/media/unconfirmed-claims`, changefreq: 'weekly', priority: '0.6' },
   { loc: `${ORIGIN}/emails`, changefreq: 'daily', priority: '0.8' },
   { loc: `${ORIGIN}/timeline`, changefreq: 'daily', priority: '0.7' },
   { loc: `${ORIGIN}/flights`, changefreq: 'daily', priority: '0.7' },

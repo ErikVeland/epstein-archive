@@ -295,6 +295,9 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
         ? metadata['sourceCollection']
         : null;
   const sourceCollection = metadataSourceCollection || currentImage.albumName || null;
+  const reviewCollection = [currentImage.albumName, metadataSourceCollection].find(
+    (name) => name === 'Confirmed Fake' || name === 'Unconfirmed Claims',
+  );
   const priorCollection =
     typeof catalogContext?.['previousAlbumName'] === 'string'
       ? catalogContext['previousAlbumName']
@@ -517,7 +520,18 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
               <Stack gap="sm">
                 <Flex gap="xs" align="center" wrap="wrap" className={styles.contextBadges}>
                   {sourceCollection ? (
-                    <Badge tone="accent" label={sourceCollection} title="Current collection" />
+                    <Badge
+                      tone={reviewCollection ? 'warning' : 'accent'}
+                      label={sourceCollection}
+                      title="Current collection"
+                    />
+                  ) : null}
+                  {reviewCollection ? (
+                    <Badge
+                      tone="warning"
+                      label="Not authenticated evidence"
+                      title="Retained for review or debunking"
+                    />
                   ) : null}
                   {visualClassification ? (
                     <Badge

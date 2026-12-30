@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.16 - 2026-12-30 - Restore review media galleries
+
+### Fixes
+
+- Restore Confirmed Fake and Unconfirmed Claims as isolated review collections; normal evidence queries remain unchanged.
+- Add permanent shareable media routes with descriptive link previews that do not display the disputed images as authentic evidence.
+
 ## 22.10.15 - 2026-12-24 - Add a sourced FBI intake to Evidence Spotlight
 
 ### Features
