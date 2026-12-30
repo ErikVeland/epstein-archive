@@ -1,5 +1,14 @@
 # Release Notes
 
+## 22.10.17 - 2026-12-30 - Review image sources and duplicate links
+
+### Fixes
+
+- Show review findings in readable paragraphs with named, clickable source links.
+- Consolidate duplicate review entries while preserving existing share links.
+- Reuse the existing sensitive-content reveal control in the media viewer.
+- Keep unverified images distinct from confirmed fabrications and preserve the ordinary evidence gallery.
+
 ## 22.10.16 - 2026-12-30 - Restore review media galleries
 
 ### Fixes

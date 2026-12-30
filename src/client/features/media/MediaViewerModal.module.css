@@ -166,6 +166,16 @@
   overflow: hidden;
 }
 
+.sensitiveImageStage,
+.sensitiveImageStage > div:first-child {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
 .loadingOverlay {
   position: absolute;
   inset: 0;
@@ -646,4 +656,35 @@
   background: var(--glass-bg-strong);
   border-color: var(--accent);
   transform: translateY(-1px);
+}
+
+.reviewSources {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--glass-border);
+}
+
+.reviewSource {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  color: var(--accent);
+  background: var(--glass-bg-highlight);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.reviewSource:hover,
+.reviewSource:focus-visible {
+  background: var(--glass-bg-strong);
+  border-color: var(--accent);
+  text-decoration: underline;
+}
+
+.reviewSource > svg {
+  flex-shrink: 0;
 }

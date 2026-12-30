@@ -914,6 +914,17 @@ export class App {
       let imageAlt = 'Epstein Files media preview';
 
       if (reviewCollection) {
+        if (itemId && /^[1-9][0-9]{0,15}$/.test(itemId)) {
+          const target = await mediaRepository.resolveReviewLinkTarget(itemId);
+          if (target && (target.collection !== reviewCollection || target.id !== itemId)) {
+            res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+            res.redirect(
+              302,
+              `/media/${target.collection}?photoId=${encodeURIComponent(target.id)}`,
+            );
+            return true;
+          }
+        }
         const review = MEDIA_REVIEW_COLLECTIONS[reviewCollection];
         title = review.title;
         description = review.description;

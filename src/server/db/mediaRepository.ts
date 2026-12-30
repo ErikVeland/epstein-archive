@@ -6,6 +6,7 @@ import { ENTITY_TAB_LIMIT_CAP } from '../utils/paginationGuards.js';
 import { browsableVisualMediaWhereSql, normalMediaEvidenceWhereSql } from './mediaEvidenceScope.js';
 import {
   MEDIA_REVIEW_COLLECTIONS,
+  reviewCollectionForName,
   type MediaReviewSlug,
 } from '../../shared/mediaReviewCollections.js';
 
@@ -147,6 +148,36 @@ interface SingleMediaItemRow extends MediaItemRow {
 }
 
 export const mediaRepository = {
+  // Resolve only explicit review links, including reclassified duplicate aliases.
+  // Never expose or redirect a record outside the two review collections.
+  resolveReviewLinkTarget: async (
+    id: string,
+  ): Promise<{ id: string; collection: MediaReviewSlug } | null> => {
+    if (!/^[1-9][0-9]{0,15}$/.test(id)) return null;
+    const pool = getApiPool();
+    const result = await pool.query<{ id: string; album_name: string }>(
+      `SELECT COALESCE(canonical.id, requested.id) AS id,
+              COALESCE(canonical_album.name, requested_album.name) AS album_name
+       FROM media_items requested
+       JOIN media_albums requested_album ON requested_album.id = requested.album_id
+       LEFT JOIN media_items canonical
+         ON canonical.id = requested.metadata_json->>'duplicate_of_media_id'
+        AND canonical.file_type LIKE 'image/%'
+        AND COALESCE(canonical.metadata_json->>'duplicate_of_media_id', '') = ''
+        AND COALESCE(canonical.metadata_json->>'source_file_status', '') <> 'missing'
+        AND EXISTS (SELECT 1 FROM media_albums a WHERE a.id = canonical.album_id AND a.name = ANY($2::text[]))
+       LEFT JOIN media_albums canonical_album ON canonical_album.id = canonical.album_id
+       WHERE requested.id = $1::text
+         AND requested.file_type LIKE 'image/%'
+         AND requested_album.name = ANY($2::text[])
+       LIMIT 1`,
+      [id, Object.values(MEDIA_REVIEW_COLLECTIONS).map((entry) => entry.name)],
+    );
+    const row = result.rows[0];
+    const collection = row ? reviewCollectionForName(row.album_name) : null;
+    return row && collection ? { id: String(row.id), collection } : null;
+  },
+
   // Get the preferred profile photo for an entity (Face Crop > Media Item Thumbnail)
   getEntityProfilePhoto: async (entityId: string): Promise<string | null> => {
     const pool = getApiPool();
@@ -522,6 +553,7 @@ export const mediaRepository = {
       fileType?: string; // 'image' or 'audio' or mimetype
       albumId?: number;
       reviewCollection?: MediaReviewSlug;
+      reviewItemId?: string;
       sortBy?:
         | 'interest'
         | 'title'
@@ -563,6 +595,7 @@ export const mediaRepository = {
       ? [
           `m.file_type LIKE 'image/%'`,
           `COALESCE(m.metadata_json->>'source_file_status', '') <> 'missing'`,
+          `COALESCE(m.metadata_json->>'duplicate_of_media_id', '') = ''`,
           `EXISTS (SELECT 1 FROM media_albums review_album
             WHERE review_album.id = m.album_id
             AND review_album.name = ${addParam(MEDIA_REVIEW_COLLECTIONS[reviewCollection].name)}::text)`,
@@ -696,7 +729,33 @@ export const mediaRepository = {
       orderBySql = `m.red_flag_rating ${sortOrder}, m.created_at DESC`;
     }
 
+    // Direct review links prioritize the requested record without weakening the
+    // exact album boundary, including a reviewed duplicate's canonical record.
+    let resolvedReviewItemId: string | undefined;
+    if (reviewCollection && filters?.reviewItemId) {
+      const result = await pool.query<{ id: string }>(
+        `SELECT COALESCE(canonical.id, requested.id) AS id
+         FROM media_items requested
+         JOIN media_albums review_album ON review_album.id = requested.album_id
+         LEFT JOIN media_items canonical
+           ON canonical.id = requested.metadata_json->>'duplicate_of_media_id'
+          AND canonical.album_id = requested.album_id
+          AND canonical.file_type LIKE 'image/%'
+          AND COALESCE(canonical.metadata_json->>'duplicate_of_media_id', '') = ''
+          AND COALESCE(canonical.metadata_json->>'source_file_status', '') <> 'missing'
+         WHERE requested.id = $1::text
+           AND review_album.name = $2::text
+           AND requested.file_type LIKE 'image/%'
+         LIMIT 1`,
+        [filters.reviewItemId, MEDIA_REVIEW_COLLECTIONS[reviewCollection].name],
+      );
+      resolvedReviewItemId = result.rows[0]?.id;
+    }
     const listParams = [...queryParams];
+    if (resolvedReviewItemId) {
+      listParams.push(resolvedReviewItemId);
+      orderBySql = `CASE WHEN m.id = $${listParams.length}::text THEN 0 ELSE 1 END, ${orderBySql}`;
+    }
     listParams.push(limit);
     const limitParam = `$${listParams.length}`;
     listParams.push(offset);
@@ -878,6 +937,7 @@ export const mediaRepository = {
         };
       }),
       total,
+      resolvedReviewItemId,
     };
   },
 

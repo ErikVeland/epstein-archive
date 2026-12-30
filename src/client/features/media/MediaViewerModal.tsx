@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import Icon from '@client/components/common/Icon';
+import { SensitiveContent } from '@client/components/common/SensitiveContent';
 import {
   Box,
   Badge,
@@ -26,6 +27,8 @@ import { useScrollLock } from '@client/hooks/useScrollLock';
 import { apiClient } from '@client/services/apiClient';
 import { useToasts } from '@client/components/common/useToasts';
 import styles from './MediaViewerModal.module.css';
+import { buildMediaReviewContext } from '@shared/mediaReviewContext';
+import { reviewCollectionForName } from '@shared/mediaReviewCollections';
 
 interface MediaViewerModalProps {
   images: MediaImage[];
@@ -334,8 +337,18 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const reviewContext = reviewCollection
+    ? buildMediaReviewContext(primaryDescription || '', metadata)
+    : null;
+
   const handleShare = () => {
     const url = new URL(window.location.href);
+    const slug = reviewCollection ? reviewCollectionForName(reviewCollection) : null;
+    if (slug) {
+      url.pathname = `/media/${slug}`;
+      url.search = '';
+      url.hash = '';
+    }
     url.searchParams.set('photoId', currentImage.id.toString());
     navigator.clipboard.writeText(url.toString()).then(() => {
       setShowCopied(true);
@@ -344,6 +357,20 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
   };
 
   const imageSrc = `/api/media/images/${currentImage.id}/raw?v=${imageVersion}`;
+  const displayedImage = (
+    <img
+      src={imageSrc}
+      alt={currentImage.title}
+      onLoad={() => setImageLoading(false)}
+      className={cn(
+        styles.image,
+        isZoomed ? styles.imageZoomed : styles.imageContained,
+        imageLoading ? styles.imageHidden : styles.imageVisible,
+      )}
+      style={{ transform: `rotate(${rotation}deg)` }}
+      draggable={false}
+    />
+  );
 
   return createPortal(
     <Box className={styles.overlay}>
@@ -436,18 +463,17 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
               <Box className={styles.loadingSpinner} />
             </Flex>
           )}
-          <img
-            src={imageSrc}
-            alt={currentImage.title}
-            onLoad={() => setImageLoading(false)}
-            className={cn(
-              styles.image,
-              isZoomed ? styles.imageZoomed : styles.imageContained,
-              imageLoading ? styles.imageHidden : styles.imageVisible,
-            )}
-            style={{ transform: `rotate(${rotation}deg)` }}
-            draggable={false}
-          />
+          {currentImage.isSensitive ? (
+            <SensitiveContent
+              isSensitive
+              resetKey={currentImage.id}
+              className={styles.sensitiveImageStage}
+            >
+              {displayedImage}
+            </SensitiveContent>
+          ) : (
+            displayedImage
+          )}
         </Box>
       </Box>
 
@@ -559,6 +585,62 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
                     rows={5}
                     className={styles.textarea}
                   />
+                ) : reviewContext ? (
+                  <Stack gap="sm">
+                    {reviewContext.paragraphs.map((paragraph, index) => (
+                      <LqText
+                        key={index}
+                        variant="small"
+                        color="muted"
+                        className={styles.contextText}
+                      >
+                        {paragraph}
+                      </LqText>
+                    ))}
+                    {reviewContext.sources.length > 0 ? (
+                      <Stack gap="xs" className={styles.reviewSources}>
+                        <LqText variant="xs" weight="bold">
+                          Fact-check sources
+                        </LqText>
+                        {reviewContext.sources.map((source) => (
+                          <a
+                            key={source.url}
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.reviewSource}
+                          >
+                            <Stack gap="none" grow>
+                              <LqText variant="small" weight="bold">
+                                {source.publisher}
+                              </LqText>
+                              {source.title && (
+                                <LqText variant="xxs" color="muted">
+                                  {source.title}
+                                </LqText>
+                              )}
+                              {source.date && (
+                                <LqText variant="xxs" color="muted">
+                                  {source.date}
+                                </LqText>
+                              )}
+                              {source.matchScope && (
+                                <LqText variant="xxs" color="muted">
+                                  {source.matchScope}
+                                </LqText>
+                              )}
+                            </Stack>
+                            <Icon name="ExternalLink" size="sm" />
+                          </a>
+                        ))}
+                      </Stack>
+                    ) : (
+                      <LqText variant="xxs" color="muted">
+                        No independently matched fact-check source on this record.
+                      </LqText>
+                    )}
+                    {reviewContext.unresolved && <Badge tone="warning" label="Source unresolved" />}
+                  </Stack>
                 ) : (
                   <LqText variant="small" color="muted" className={styles.contextText}>
                     {primaryDescription}

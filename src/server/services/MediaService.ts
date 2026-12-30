@@ -176,7 +176,8 @@ export class MediaService {
        AND i.file_type LIKE 'image/%'
        AND (
          (a.name IN ('Confirmed Fake', 'Unconfirmed Claims')
-           AND COALESCE(i.metadata_json->>'source_file_status', '') <> 'missing')
+           AND COALESCE(i.metadata_json->>'source_file_status', '') <> 'missing'
+           AND COALESCE(i.metadata_json->>'duplicate_of_media_id', '') = '')
          OR (${normalMediaEvidenceWhereSql('i')} AND ${this.nonTextExtractPredicate('i')})
        )
       LEFT JOIN media_items ci ON a.cover_image_id = ci.id::text
@@ -202,7 +203,8 @@ export class MediaService {
        AND i.file_type LIKE 'image/%'
        AND (
          (a.name IN ('Confirmed Fake', 'Unconfirmed Claims')
-           AND COALESCE(i.metadata_json->>'source_file_status', '') <> 'missing')
+           AND COALESCE(i.metadata_json->>'source_file_status', '') <> 'missing'
+           AND COALESCE(i.metadata_json->>'duplicate_of_media_id', '') = '')
          OR (${normalMediaEvidenceWhereSql('i')} AND ${this.nonTextExtractPredicate('i')})
        )
       LEFT JOIN media_items ci ON a.cover_image_id = ci.id::text

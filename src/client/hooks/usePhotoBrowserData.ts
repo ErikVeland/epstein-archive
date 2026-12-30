@@ -203,10 +203,13 @@ function buildImageQuery(
   filters: PhotoBrowserFilters,
   page: number,
   reviewCollection: MediaReviewSlug | null,
+  reviewItemId?: string | null,
 ): string {
   const params = new URLSearchParams();
-  if (reviewCollection) params.append('reviewCollection', reviewCollection);
-  else if (filters.selectedAlbum) params.append('albumId', filters.selectedAlbum.toString());
+  if (reviewCollection) {
+    params.append('reviewCollection', reviewCollection);
+    if (reviewItemId) params.append('reviewItemId', reviewItemId);
+  } else if (filters.selectedAlbum) params.append('albumId', filters.selectedAlbum.toString());
   if (filters.selectedTag) params.append('tagId', filters.selectedTag.toString());
   if (filters.selectedPerson) params.append('personId', filters.selectedPerson.toString());
   if (filters.hasPeopleOnly) params.append('hasPeople', 'true');
@@ -258,6 +261,13 @@ export function usePhotoBrowserData() {
   const navigate = useNavigate();
   const location = useLocation();
   const reviewCollection = reviewCollectionForPath(location.pathname);
+  const requestedReviewItem = reviewCollection
+    ? new URLSearchParams(location.search).get('photoId')
+    : null;
+  const reviewItemId =
+    requestedReviewItem && /^[1-9][0-9]{0,15}$/.test(requestedReviewItem)
+      ? requestedReviewItem
+      : null;
   const [state, dispatch] = useReducer(reducer, undefined, buildInitialState);
   const requestKeyRef = useRef<string | null>(null);
   const loadMoreKeyRef = useRef<string | null>(null);
@@ -266,6 +276,7 @@ export function usePhotoBrowserData() {
     () =>
       JSON.stringify({
         reviewCollection,
+        reviewItemId,
         selectedAlbum: reviewCollection ? null : state.filters.selectedAlbum,
         selectedTag: state.filters.selectedTag,
         selectedPerson: state.filters.selectedPerson,
@@ -275,7 +286,7 @@ export function usePhotoBrowserData() {
         searchQuery: state.filters.searchQuery.trim(),
         excludeTextScans: state.filters.excludeTextScans,
       }),
-    [state.filters, reviewCollection],
+    [state.filters, reviewCollection, reviewItemId],
   );
 
   // Bootstrap data: albums, tags, and library total count via useQuery
@@ -317,7 +328,7 @@ export function usePhotoBrowserData() {
 
   const runPageFetch = useCallback(
     async (page: number, append: boolean, signal?: AbortSignal) => {
-      const endpoint = buildImageQuery(state.filters, page, reviewCollection);
+      const endpoint = buildImageQuery(state.filters, page, reviewCollection, reviewItemId);
       const requestKey = `${querySignature}:${page}:${append ? 'append' : 'replace'}`;
       const cacheKey = `${querySignature}:${page}`;
       requestKeyRef.current = requestKey;
@@ -325,7 +336,7 @@ export function usePhotoBrowserData() {
       dispatch({ type: 'FETCH_START', append });
 
       try {
-        const cachedPage = getCachedPhotoPage(cacheKey);
+        const cachedPage = reviewItemId ? null : getCachedPhotoPage(cacheKey);
         if (cachedPage) {
           dispatch({
             type: 'FETCH_SUCCESS',
@@ -361,7 +372,9 @@ export function usePhotoBrowserData() {
         });
 
         if (!append && page === 1 && typeof window !== 'undefined') {
-          const photoId = new URLSearchParams(window.location.search).get('photoId');
+          const photoId = reviewItemId
+            ? response.headers.get('X-Review-Item-Id') || reviewItemId
+            : new URLSearchParams(window.location.search).get('photoId');
           if (photoId) {
             const initialIndex = normalized.findIndex((image) => image.id.toString() === photoId);
             if (initialIndex !== -1) {
@@ -381,7 +394,7 @@ export function usePhotoBrowserData() {
         }
       }
     },
-    [querySignature, reviewCollection, state.filters],
+    [querySignature, reviewCollection, reviewItemId, state.filters],
   );
 
   useEffect(() => {
@@ -448,8 +461,15 @@ export function usePhotoBrowserData() {
     if (reviewCollection || !state.filters.selectedAlbum) return;
     const album = albums.find((entry) => entry.id === state.filters.selectedAlbum);
     const slug = album ? reviewCollectionForName(album.name) : null;
-    if (slug) navigate(`/media/${slug}`, { replace: true });
-  }, [albums, navigate, reviewCollection, state.filters.selectedAlbum]);
+    if (slug) {
+      const photoId = new URLSearchParams(location.search).get('photoId');
+      const suffix =
+        photoId && /^[1-9][0-9]{0,15}$/.test(photoId)
+          ? `?photoId=${encodeURIComponent(photoId)}`
+          : '';
+      navigate(`/media/${slug}${suffix}`, { replace: true });
+    }
+  }, [albums, location.search, navigate, reviewCollection, state.filters.selectedAlbum]);
 
   const setSelectedTag = useCallback((value: number | null) => {
     dispatch({ type: 'SET_FILTER', key: 'selectedTag', value });

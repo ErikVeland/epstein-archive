@@ -40,6 +40,9 @@ function buildBrowserMetadata(value: unknown): Record<string, unknown> {
     'visual_classification_confidence',
     'visual_classification_method',
     'provenance',
+    'review_summary',
+    'reviewVerdict',
+    'fact_check_sources',
   ] as const;
   const selected: Record<string, unknown> = {};
   for (const key of allowedKeys) {
@@ -84,6 +87,10 @@ const mediaImagesQuerySchema = z.object({
     sortOrder: z.enum(['asc', 'desc', 'ASC', 'DESC']).optional(),
     slim: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
     reviewCollection: z.enum(['confirmed-fake', 'unconfirmed-claims']).optional(),
+    reviewItemId: z
+      .string()
+      .regex(/^[1-9][0-9]{0,15}$/)
+      .optional(),
     verificationStatus: z.string().optional(),
     minRedFlagRating: z.coerce.number().int().min(0).max(5).optional(),
     hasPeople: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
@@ -122,37 +129,40 @@ router.get('/images', validate(mediaImagesQuerySchema), async (req, res, next) =
     const sortOrder = String(query.sortOrder || 'desc').toLowerCase() === 'asc' ? 'asc' : 'desc';
     const slim = query.slim === true;
 
-    const { mediaItems, total } = await mediaRepository.getMediaItemsPaginated(page, limit, {
-      albumId: query.albumId ? Number(query.albumId) : undefined,
-      reviewCollection:
-        query.reviewCollection === 'confirmed-fake' ||
-        query.reviewCollection === 'unconfirmed-claims'
-          ? query.reviewCollection
-          : undefined,
-      tagId: query.tagId ? Number(query.tagId) : undefined,
-      personId: query.personId ? Number(query.personId) : undefined,
-      documentId: query.documentId ? Number(query.documentId) : undefined,
-      verificationStatus:
-        typeof query.verificationStatus === 'string' ? query.verificationStatus : undefined,
-      minRedFlagRating: query.minRedFlagRating ? Number(query.minRedFlagRating) : undefined,
-      hasPeople: query.hasPeople === true,
-      sortBy: sortField as
-        | 'date_added'
-        | 'date_taken'
-        | 'filename'
-        | 'file_size'
-        | 'title'
-        | 'date'
-        | 'rating'
-        | 'interest'
-        | undefined,
-      sortOrder,
-      fileType: 'image',
-      transcriptQuery: typeof query.search === 'string' ? query.search : undefined,
-      excludeTextScans: query.excludeTextScans === true,
-    });
+    const { mediaItems, total, resolvedReviewItemId } =
+      await mediaRepository.getMediaItemsPaginated(page, limit, {
+        albumId: query.albumId ? Number(query.albumId) : undefined,
+        reviewCollection:
+          query.reviewCollection === 'confirmed-fake' ||
+          query.reviewCollection === 'unconfirmed-claims'
+            ? query.reviewCollection
+            : undefined,
+        reviewItemId: typeof query.reviewItemId === 'string' ? query.reviewItemId : undefined,
+        tagId: query.tagId ? Number(query.tagId) : undefined,
+        personId: query.personId ? Number(query.personId) : undefined,
+        documentId: query.documentId ? Number(query.documentId) : undefined,
+        verificationStatus:
+          typeof query.verificationStatus === 'string' ? query.verificationStatus : undefined,
+        minRedFlagRating: query.minRedFlagRating ? Number(query.minRedFlagRating) : undefined,
+        hasPeople: query.hasPeople === true,
+        sortBy: sortField as
+          | 'date_added'
+          | 'date_taken'
+          | 'filename'
+          | 'file_size'
+          | 'title'
+          | 'date'
+          | 'rating'
+          | 'interest'
+          | undefined,
+        sortOrder,
+        fileType: 'image',
+        transcriptQuery: typeof query.search === 'string' ? query.search : undefined,
+        excludeTextScans: query.excludeTextScans === true,
+      });
 
     res.setHeader('X-Total-Count', String(total));
+    if (resolvedReviewItemId) res.setHeader('X-Review-Item-Id', resolvedReviewItemId);
     res.json(
       mediaItems.map((item: Record<string, unknown>) =>
         slim

@@ -613,10 +613,12 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
 
   return (
     <>
-      <SEO
-        title={currentAlbum ? `${currentAlbum.name} — Images` : 'Images'}
-        description="Forensic photo evidence from the Epstein files."
-      />
+      {!reviewCollection && (
+        <SEO
+          title={currentAlbum ? `${currentAlbum.name} — Images` : 'Images'}
+          description="Forensic photo evidence from the Epstein files."
+        />
+      )}
       <Surface variant="glass-container" className={styles.browser}>
         {/* Header */}
         <Surface variant="glass" className={styles.header}>

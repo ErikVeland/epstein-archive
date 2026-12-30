@@ -81,3 +81,41 @@ describe('mediaRepository.getMediaItems', () => {
     }
   });
 });
+
+describe('explicit review links', () => {
+  it('resolves a reviewed duplicate to its canonical reclassified review collection only', async () => {
+    queryMock.mockReset();
+    queryMock.mockResolvedValueOnce({ rows: [{ id: '37837', album_name: 'Unconfirmed Claims' }] });
+    const { mediaRepository } = await import('../../../src/server/db/mediaRepository');
+    expect(await mediaRepository.resolveReviewLinkTarget('785')).toEqual({
+      id: '37837',
+      collection: 'unconfirmed-claims',
+    });
+    const [sql, params] = queryMock.mock.calls[0];
+    expect(String(sql)).toContain('requested_album.name = ANY($2::text[])');
+    expect(String(sql)).toContain('a.name = ANY($2::text[])');
+    expect(params).toEqual(['785', ['Confirmed Fake', 'Unconfirmed Claims']]);
+    queryMock.mockReset();
+    expect(await mediaRepository.resolveReviewLinkTarget('invalid')).toBeNull();
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  it('prioritizes a requested canonical item without leaking the extra parameter into count', async () => {
+    queryMock.mockReset();
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: '37837' }] })
+      .mockResolvedValueOnce({ rows: [{ total: 17 }] })
+      .mockResolvedValueOnce({ rows: [] });
+    const { mediaRepository } = await import('../../../src/server/db/mediaRepository');
+    const result = await mediaRepository.getMediaItemsPaginated(1, 24, {
+      fileType: 'image',
+      reviewCollection: 'unconfirmed-claims',
+      reviewItemId: '785',
+    });
+    expect(result.resolvedReviewItemId).toBe('37837');
+    expect(queryMock.mock.calls[1][1]).not.toContain('37837');
+    expect(queryMock.mock.calls[2][1]).toContain('37837');
+    expect(String(queryMock.mock.calls[2][0])).toContain('CASE WHEN m.id =');
+    expect(String(queryMock.mock.calls[2][0])).toContain("duplicate_of_media_id', '') = ''");
+  });
+});
