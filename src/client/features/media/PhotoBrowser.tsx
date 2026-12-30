@@ -39,6 +39,8 @@ import { AlbumSidebar } from '@client/components/shared/AlbumSidebar';
 import { MobileAlbumDropdown } from '@client/components/shared/MobileAlbumDropdown';
 import { SEO } from '@client/components/common/SEO';
 import { EmptyCorpus } from '@client/components/common/EmptyCorpus';
+import { useIsMobile } from '@client/hooks/useIsMobile';
+import { buildMediaReviewContext } from '@shared/mediaReviewContext';
 import { useListScrollRestoration } from '@client/hooks/useListScrollRestoration';
 import styles from './PhotoBrowser.module.css';
 
@@ -277,6 +279,7 @@ const ListRow = React.memo(({ index, style, data }: ListChildComponentProps<Item
 
 export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageClick }) => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [viewMode, setViewMode] = useState<ViewMode>('tiles');
   const { isAdmin } = useAuth();
   const { addToast } = useToasts();
@@ -345,9 +348,15 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
 
   useEffect(() => {
     if (pendingViewerIndex === null) return;
-    setViewerStartIndex(pendingViewerIndex);
+    if (isMobile && reviewCollection) {
+      const image = images[pendingViewerIndex];
+      const entry = image && document.getElementById(`review-entry-${image.id}`);
+      if (entry) entry.scrollIntoView({ block: 'start' });
+    } else {
+      setViewerStartIndex(pendingViewerIndex);
+    }
     consumePendingViewerIndex();
-  }, [consumePendingViewerIndex, pendingViewerIndex]);
+  }, [consumePendingViewerIndex, pendingViewerIndex, images, isMobile, reviewCollection]);
 
   const toggleImageSelection = useCallback(
     (imageId: number, index: number, event: React.MouseEvent | React.KeyboardEvent) => {
@@ -622,7 +631,7 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
       <Surface variant="glass-container" className={styles.browser}>
         {/* Header */}
         <Surface variant="glass" className={styles.header}>
-          <Flex justify="between" align="center" gap="md" fullWidth>
+          <Flex justify="between" align="center" gap="md" fullWidth className={styles.headerRow}>
             {/* Identity */}
             <Flex align="center" gap="md">
               <Box className={styles.iconBox}>
@@ -645,7 +654,7 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
             </Flex>
 
             {/* Controls */}
-            <Flex align="center" gap="sm">
+            <Flex align="center" gap="sm" className={styles.headerControls}>
               <SearchField
                 placeholder="Search images and AI descriptions..."
                 value={searchQuery}
@@ -889,6 +898,97 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
                       : 'Photographs and visual evidence are indexed during media ingestion. No images have been loaded into the corpus yet — run the media ingestion pipeline to populate this section.'
                   }
                 />
+              ) : isMobile ? (
+                <div
+                  className={cn(styles.mobileFlow, reviewCollection && styles.reviewFlow)}
+                  aria-label={reviewCollection ? 'Review records' : 'Images'}
+                >
+                  {images.map((image, index) => {
+                    const context = reviewCollection
+                      ? buildMediaReviewContext(image.description || '', image.metadata)
+                      : null;
+                    return (
+                      <article
+                        key={image.id}
+                        id={reviewCollection ? `review-entry-${image.id}` : undefined}
+                        className={styles.mobileEntry}
+                      >
+                        {reviewCollection && (
+                          <>
+                            <h2 className={styles.entryTitle}>{image.title || image.filename}</h2>
+                            <p className={styles.entryVerdict}>
+                              {reviewCollection === 'confirmed-fake'
+                                ? 'Confirmed fake · Not authentic evidence'
+                                : 'Unconfirmed claim · Not authenticated evidence'}
+                            </p>
+                          </>
+                        )}
+                        <SensitiveContent
+                          isSensitive={image.isSensitive}
+                          resetKey={image.id}
+                          className={styles.mobileImage}
+                        >
+                          <MediaThumbnail
+                            image={image}
+                            className={styles.mobileThumbnail}
+                            eager={index < 2}
+                          />
+                        </SensitiveContent>
+                        <Button
+                          unstyled
+                          type="button"
+                          className={styles.mobileDetail}
+                          onClick={(event) => handleImageClick(image, index, event)}
+                          aria-label={`Open details: ${image.title || image.filename}`}
+                        >
+                          {reviewCollection ? 'View image details' : image.title || image.filename}
+                          <Icon name="ChevronRight" size="sm" />
+                        </Button>
+                        {context && (
+                          <div className={styles.reviewContext}>
+                            {context.paragraphs.map((paragraph, paragraphIndex) => (
+                              <p key={paragraphIndex}>{paragraph}</p>
+                            ))}
+                            {context.sources.length > 0 ? (
+                              <div className={styles.inlineSources}>
+                                <h3>Fact-check sources</h3>
+                                {context.sources.map((source) => (
+                                  <a
+                                    key={source.url}
+                                    href={source.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    <span>
+                                      <strong>{source.publisher}</strong>
+                                      {source.title && <span>{source.title}</span>}
+                                    </span>
+                                    <Icon name="ExternalLink" size="sm" />
+                                  </a>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className={styles.entryVerdict}>
+                                No independently matched fact-check source.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                  {hasMore && (
+                    <Button
+                      variant="glass"
+                      size="md"
+                      className={styles.loadMore}
+                      onClick={() => void loadMore()}
+                      disabled={loading}
+                    >
+                      {loading ? 'Loading…' : `Load more (${images.length} of ${totalCount})`}
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <AutoSizer>
                   {({ width, height }) => {

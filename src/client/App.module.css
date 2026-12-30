@@ -889,3 +889,21 @@ a.logoArea:active {
     opacity: 1;
   }
 }
+
+/* Route content is document-scrolled on phones. Do not create another
+   scrolling context when clipping horizontal visual overflow. */
+@media (max-width: 767px) {
+  .appRoot,
+  .mainShell {
+    min-width: 0;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  .mainContent :global(.lq-surface--glass-container) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}

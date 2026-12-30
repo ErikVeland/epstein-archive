@@ -755,3 +755,94 @@
     opacity: 1;
   }
 }
+
+/* Mobile lists use the page's scroll owner; desktop retains virtualisation. */
+@media (max-width: 767px) {
+  .wrapper,
+  .body,
+  .virtualScrollArea {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    margin-top: 0;
+  }
+
+  .header {
+    padding: var(--space-3) var(--space-4);
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .headerLayout,
+  .headerActions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .searchField {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+
+  .mobileList {
+    padding: var(--space-4);
+  }
+
+  .mobileList .rowGrid {
+    padding: 0 !important;
+  }
+
+  .mobileList .card {
+    min-height: 0;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible;
+  }
+
+  .mobileList .cardSelected {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .extensionBanner {
+    margin: var(--space-3) var(--space-4);
+    padding: 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: transparent !important;
+  }
+
+  .extensionBanner > * {
+    flex-wrap: wrap;
+  }
+
+  .playerModalOverlay {
+    padding: 0;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--app-bg);
+    backdrop-filter: none;
+  }
+
+  .playerModalFrame {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    max-width: none;
+  }
+}

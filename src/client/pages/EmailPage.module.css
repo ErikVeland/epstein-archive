@@ -11,3 +11,11 @@
     height: calc(100dvh - 12.5rem);
   }
 }
+
+@media (max-width: 767px) {
+  .root {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+}

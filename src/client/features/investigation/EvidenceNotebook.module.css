@@ -535,3 +535,10 @@
 .mr2 {
   margin-right: var(--space-2);
 }
+
+@media (max-width: 767px) {
+  .annotationList {
+    max-height: none;
+    overflow: visible;
+  }
+}

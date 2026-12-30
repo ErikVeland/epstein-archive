@@ -1001,3 +1001,10 @@
 .mobileToolItem:active {
   transform: scale(0.9);
 }
+
+@media (max-width: 767px) {
+  .sidebar {
+    max-height: none;
+    overflow: visible;
+  }
+}

@@ -38,7 +38,12 @@ export const MobileAlbumDropdown: React.FC<MobileAlbumDropdownProps> = ({
   return (
     <Box className={styles.root}>
       <Stack gap="xs">
-        <Button variant="glass" onClick={onToggle} className={styles.trigger}>
+        <Button
+          variant="glass"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          className={styles.trigger}
+        >
           <Flex justify="between" align="center" grow>
             <Flex align="center" gap="sm" className={styles.triggerMain}>
               <Icon name="Folder" size="sm" />

@@ -448,3 +448,33 @@
     opacity: 0.5;
   }
 }
+
+@media (max-width: 767px) {
+  .panel {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .layout {
+    min-height: 0;
+  }
+  .listPane,
+  .detailPane {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+  .detailPane {
+    background: transparent;
+    padding-inline: var(--space-3);
+    scroll-margin-top: 7rem;
+  }
+  .summaryBar {
+    flex-wrap: wrap;
+  }
+  .header {
+    flex-wrap: wrap;
+  }
+}

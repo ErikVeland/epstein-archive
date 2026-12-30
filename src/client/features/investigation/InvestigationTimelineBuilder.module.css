@@ -646,3 +646,10 @@
   border-style: solid;
   border-color: var(--lq-surface-3);
 }
+
+@media (max-width: 767px) {
+  .linkedList {
+    max-height: none;
+    overflow: visible;
+  }
+}

@@ -1,5 +1,14 @@
 # Release Notes
 
+## 22.10.18 - 2026-12-30 - Mobile reading and navigation
+
+### Fixes
+
+- Use the page itself for vertical scrolling on phones.
+- Show debunking context and fact-check sources directly in the mobile image feed.
+- Reflow media, mail, flights, Black Book and document lists; retain desktop layouts.
+- Keep full-screen viewers and existing sensitive-content controls accessible.
+
 ## 22.10.17 - 2026-12-30 - Review image sources and duplicate links
 
 ### Fixes

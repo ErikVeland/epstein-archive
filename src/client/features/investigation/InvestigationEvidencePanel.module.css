@@ -1099,3 +1099,12 @@
 .mr2 {
   margin-right: var(--space-2);
 }
+
+@media (max-width: 767px) {
+  .entityGrid,
+  .listContainer,
+  .autoGen220 {
+    max-height: none;
+    overflow: visible;
+  }
+}

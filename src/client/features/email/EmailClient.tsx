@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import styles from './EmailClient.module.css';
 import { FixedSizeList as List } from 'react-window';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import { useListScrollRestoration } from '@client/hooks/useListScrollRestoration';
 import {
   useBackLinkState,
@@ -102,10 +103,12 @@ export const EmailClient: React.FC = () => {
 
   const VALID_PANES = new Set(['mailboxes', 'threads', 'messages']);
   type MobilePane = 'mailboxes' | 'threads' | 'messages';
-  const rawPane = searchParams.get('pane') ?? 'threads';
+  const rawPane =
+    searchParams.get('pane') ??
+    (deepLinkedMessageId || deepLinkedThreadId ? 'messages' : 'threads');
   const mobilePane: MobilePane = VALID_PANES.has(rawPane) ? (rawPane as MobilePane) : 'threads';
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+  const isMobile = useIsMobile();
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const desktopLayoutRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -115,22 +118,26 @@ export const EmailClient: React.FC = () => {
     return saved ? Number(saved) : 320;
   });
 
-  const updateUrlState = useCallback(
-    (updates: Record<string, string | null>) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          for (const [key, value] of Object.entries(updates)) {
-            if (!value) next.delete(key);
-            else next.set(key, value);
-          }
-          return next;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
+  // React Router does not queue functional search parameter updates. Merge
+  // same-frame filter/message changes with the pending URL instead of
+  // replacing a just-opened mobile pane with stale parameters.
+  const pendingSearch = useRef(searchParams);
+  const searchSetter = useRef(setSearchParams);
+  useLayoutEffect(() => {
+    pendingSearch.current = searchParams;
+    searchSetter.current = setSearchParams;
+  }, [searchParams, setSearchParams]);
+
+  const updateUrlState = useCallback((updates: Record<string, string | null>, replace = true) => {
+    const next = new URLSearchParams(pendingSearch.current);
+    for (const [key, value] of Object.entries(updates)) {
+      if (!value) next.delete(key);
+      else next.set(key, value);
+    }
+    if (next.toString() === pendingSearch.current.toString()) return;
+    pendingSearch.current = next;
+    searchSetter.current(next, { replace });
+  }, []);
 
   const handleToggleSetting = useCallback(
     (setting: 'showYahooPostMortem' | 'showEmptyBodies', val: boolean) => {
@@ -206,20 +213,12 @@ export const EmailClient: React.FC = () => {
 
   const handleOpenThread = useCallback(
     (threadId: string) => {
+      // Push the thread and mobile pane atomically, so device-back returns
+      // to the list and asynchronous message hydration preserves the pane.
+      updateUrlState({ threadId, messageId: null, pane: 'messages' }, false);
       baseHandleOpenThread(threadId);
-      // Push a history entry so device-back returns to the thread list.
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.set('threadId', threadId);
-          next.delete('messageId');
-          next.set('pane', 'messages');
-          return next;
-        },
-        { replace: false },
-      );
     },
-    [baseHandleOpenThread, setSearchParams],
+    [baseHandleOpenThread, updateUrlState],
   );
 
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -499,10 +498,14 @@ export const EmailClient: React.FC = () => {
           mailboxes={mailboxes}
           selectedMailboxId={selectedMailboxId}
           topic={topic}
-          onTopicChange={setTopic}
+          onTopicChange={(nextTopic) => {
+            setTopic(nextTopic);
+            if (isMobile) updateUrlState({ pane: 'threads' });
+          }}
           onPersonClick={(name) => {
             setSearchInput(name);
             setDebouncedSearch(name);
+            if (isMobile) updateUrlState({ pane: 'threads' });
           }}
         />
 
@@ -751,7 +754,7 @@ export const EmailClient: React.FC = () => {
                 onOpen={handleOpenThread}
               />
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div className={styles.archiveThreadList}>
                 <div className={styles.tableHeader}>
                   <Button
                     unstyled
@@ -810,30 +813,48 @@ export const EmailClient: React.FC = () => {
                     )}
                   </Button>
                 </div>
-                <div style={{ flex: 1, minHeight: 0 }}>
-                  <AutoSizer
-                    renderProp={({ height, width }) =>
-                      height && width ? (
-                        <List
-                          height={height}
-                          width={width}
-                          itemCount={threads.length}
-                          itemSize={threadRowHeight}
-                          initialScrollOffset={threadScrollOffset}
-                          onScroll={onThreadScroll}
-                          itemData={{
-                            rows: threads,
-                            selectedThreadId,
-                            onOpen: handleOpenThread,
-                            density,
-                          }}
-                        >
-                          {EmailThreadRow}
-                        </List>
-                      ) : null
-                    }
-                  />
-                </div>
+                {isMobile ? (
+                  <div className={styles.mobileThreadList}>
+                    {threads.map((thread, index) => (
+                      <EmailThreadRow
+                        key={thread.threadId}
+                        index={index}
+                        style={{}}
+                        data={{
+                          rows: threads,
+                          selectedThreadId,
+                          onOpen: handleOpenThread,
+                          density,
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ flex: 1, minHeight: 0 }}>
+                    <AutoSizer
+                      renderProp={({ height, width }) =>
+                        height && width ? (
+                          <List
+                            height={height}
+                            width={width}
+                            itemCount={threads.length}
+                            itemSize={threadRowHeight}
+                            initialScrollOffset={threadScrollOffset}
+                            onScroll={onThreadScroll}
+                            itemData={{
+                              rows: threads,
+                              selectedThreadId,
+                              onOpen: handleOpenThread,
+                              density,
+                            }}
+                          >
+                            {EmailThreadRow}
+                          </List>
+                        ) : null
+                      }
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

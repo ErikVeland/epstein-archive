@@ -896,3 +896,69 @@
   justify-content: center;
   color: #ef4444;
 }
+
+@media (max-width: 767px) {
+  .root,
+  .header,
+  .sidebar {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .root,
+  .root > *,
+  .mainArea,
+  .playerColumn {
+    height: auto !important;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .header > * {
+    flex-wrap: wrap;
+  }
+
+  .mainArea {
+    flex-direction: column;
+  }
+
+  .playerColumn {
+    padding: var(--space-4) !important;
+  }
+
+  .visualizerArea {
+    min-height: 14rem;
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    transform: none;
+  }
+
+  .sidebar > *,
+  .transcriptScroll,
+  .sidebarBody {
+    height: auto !important;
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+
+  .warningOverlay {
+    position: fixed;
+    background: var(--app-bg);
+    overflow-y: auto;
+  }
+}

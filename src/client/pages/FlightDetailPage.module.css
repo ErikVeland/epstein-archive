@@ -20,3 +20,9 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+
+@media (max-width: 767px) {
+  .body {
+    overflow: visible;
+  }
+}

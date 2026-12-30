@@ -903,3 +903,14 @@
 .p2 {
   padding: var(--space-2);
 }
+
+@media (max-width: 767px) {
+  .root {
+    min-height: 0;
+  }
+  .resultsList,
+  .compactList {
+    max-height: none;
+    overflow: visible;
+  }
+}

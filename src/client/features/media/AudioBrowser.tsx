@@ -17,6 +17,7 @@ import { SensitiveWarningBanner } from '@client/components/shared/SensitiveWarni
 import { SEO } from '@client/components/common/SEO';
 import { EmptyCorpus } from '@client/components/common/EmptyCorpus';
 import { AutoSizer } from '@client/components/common/AutoSizer';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import { useListScrollRestoration } from '@client/hooks/useListScrollRestoration';
 import {
   Surface,
@@ -111,7 +112,7 @@ const AudioRow = React.memo(({ index, style, data }: ListChildComponentProps<Aud
   const rowItems = items.slice(startIdx, startIdx + columns);
 
   return (
-    <div style={{ ...style, top: (style.top as number) + 24 }}>
+    <div style={{ ...style, top: typeof style.top === 'number' ? style.top + 24 : undefined }}>
       <div
         className={styles.rowGrid}
         style={{
@@ -139,6 +140,7 @@ const AudioRow = React.memo(({ index, style, data }: ListChildComponentProps<Aud
                         src={displayImage}
                         alt=""
                         className={styles.cardImage}
+                        loading="lazy"
                         onError={(e) => {
                           // Hide broken image element — the Music icon fallback below takes over
                           (e.currentTarget as HTMLImageElement).style.display = 'none';
@@ -272,6 +274,7 @@ export const AudioBrowser: React.FC<AudioBrowserProps> = ({
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [selectedItem, setSelectedItem] = useState<AudioItem | null>(null);
   const [showAlbumDropdown, setShowAlbumDropdown] = useState(false);
   const [extendedTranscriptSearch, setExtendedTranscriptSearch] =
@@ -474,7 +477,7 @@ export const AudioBrowser: React.FC<AudioBrowserProps> = ({
       />
       <Box className={styles.wrapper}>
         <Surface variant="glass" className={styles.header}>
-          <Flex justify="between" align="center" gap="md" fullWidth>
+          <Flex justify="between" align="center" gap="md" fullWidth className={styles.headerLayout}>
             <Flex align="center" gap="md">
               <Box className={styles.iconBox}>
                 <Icon name="Music" size="lg" />
@@ -489,7 +492,7 @@ export const AudioBrowser: React.FC<AudioBrowserProps> = ({
               </Stack>
             </Flex>
 
-            <Flex align="center" gap="md">
+            <Flex align="center" gap="md" className={styles.headerActions}>
               <SearchField
                 value={transcriptSearch}
                 onChange={(e) => handleTranscriptSearchChange(e.target.value)}
@@ -583,47 +586,77 @@ export const AudioBrowser: React.FC<AudioBrowserProps> = ({
                 </Flex>
               </Surface>
             )}
-            <AutoSizer>
-              {({ width, height }: { width: number; height: number }) => {
-                if (width === 0 || height === 0) return null;
-                const gap = 24;
-                const padding = 48;
-                const minCardWidth = 280;
-                const columns = Math.max(
-                  1,
-                  Math.floor((width - padding + gap) / (minCardWidth + gap)),
-                );
-                const rowCount = Math.ceil(items.length / columns);
-                if (items.length > 0) {
-                  return (
-                    <List
-                      height={height}
-                      initialScrollOffset={restoredScrollOffset}
-                      itemCount={rowCount}
-                      itemSize={460}
-                      width={width}
-                      itemData={{ ...rowData, columns }}
-                      onScroll={({ scrollOffset }) => {
-                        handleListScroll({ scrollOffset });
-                        const threshold = rowCount * 460 - 1000;
-                        if (scrollOffset > threshold && hasMore && !loading) {
-                          void loadMore();
-                        }
-                      }}
-                    >
-                      {AudioRow}
-                    </List>
-                  );
-                }
-                return !loading ? (
+            {isMobile ? (
+              <Stack gap="lg" className={styles.mobileList}>
+                {items.map((item, index) => (
+                  <AudioRow
+                    key={item.id}
+                    index={index}
+                    style={{}}
+                    data={{ ...rowData, columns: 1 }}
+                  />
+                ))}
+                {!loading && items.length === 0 && (
                   <EmptyCorpus
                     icon="Music"
                     title="No Audio Recordings"
-                    body="Audio files are extracted and indexed during media ingestion. No recordings have been loaded into the corpus yet — run the media ingestion pipeline to populate this section."
+                    body="No recordings match this view."
                   />
-                ) : null;
-              }}
-            </AutoSizer>
+                )}
+                {hasMore && (
+                  <Button
+                    variant="secondary"
+                    loading={loading}
+                    disabled={loading}
+                    onClick={() => void loadMore()}
+                  >
+                    Load more recordings
+                  </Button>
+                )}
+              </Stack>
+            ) : (
+              <AutoSizer>
+                {({ width, height }: { width: number; height: number }) => {
+                  if (width === 0 || height === 0) return null;
+                  const gap = 24;
+                  const padding = 48;
+                  const minCardWidth = 280;
+                  const columns = Math.max(
+                    1,
+                    Math.floor((width - padding + gap) / (minCardWidth + gap)),
+                  );
+                  const rowCount = Math.ceil(items.length / columns);
+                  if (items.length > 0) {
+                    return (
+                      <List
+                        height={height}
+                        initialScrollOffset={restoredScrollOffset}
+                        itemCount={rowCount}
+                        itemSize={460}
+                        width={width}
+                        itemData={{ ...rowData, columns }}
+                        onScroll={({ scrollOffset }) => {
+                          handleListScroll({ scrollOffset });
+                          const threshold = rowCount * 460 - 1000;
+                          if (scrollOffset > threshold && hasMore && !loading) {
+                            void loadMore();
+                          }
+                        }}
+                      >
+                        {AudioRow}
+                      </List>
+                    );
+                  }
+                  return !loading ? (
+                    <EmptyCorpus
+                      icon="Music"
+                      title="No Audio Recordings"
+                      body="Audio files are extracted and indexed during media ingestion. No recordings have been loaded into the corpus yet — run the media ingestion pipeline to populate this section."
+                    />
+                  ) : null;
+                }}
+              </AutoSizer>
+            )}
           </Box>
         </Flex>
 

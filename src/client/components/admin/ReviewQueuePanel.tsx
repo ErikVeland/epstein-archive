@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Textarea } from '@client/design-system/lib';
 import Icon from '@client/components/common/Icon';
@@ -58,6 +59,11 @@ const getItemDescription = (item: ReviewItem): string => {
 export const ReviewQueuePanel: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reviewNote, setReviewNote] = useState('');
+  const isMobile = useIsMobile();
+  const detailRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isMobile && selectedId) detailRef.current?.scrollIntoView({ block: 'start' });
+  }, [isMobile, selectedId]);
   const queryClient = useQueryClient();
 
   const {
@@ -207,7 +213,7 @@ export const ReviewQueuePanel: React.FC = () => {
         </div>
 
         {/* Detail Pane */}
-        <div className={styles.detailPane}>
+        <div className={styles.detailPane} ref={detailRef}>
           {selectedId ? (
             (() => {
               const item = items.find((i) => i.id === selectedId);

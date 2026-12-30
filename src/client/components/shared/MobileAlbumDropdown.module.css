@@ -120,3 +120,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (max-width: 767px) {
+  .dropdown:global(.lq-surface) {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .trigger {
+    min-height: 44px;
+  }
+
+  .dropdown button {
+    min-height: 44px;
+  }
+}

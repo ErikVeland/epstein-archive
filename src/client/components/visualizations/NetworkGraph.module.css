@@ -588,3 +588,10 @@
 .evidenceMap {
   min-height: 0;
 }
+
+@media (max-width: 767px) {
+  .typeTags {
+    max-height: none;
+    overflow: visible;
+  }
+}

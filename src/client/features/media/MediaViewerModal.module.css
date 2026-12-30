@@ -688,3 +688,134 @@
 .reviewSource > svg {
   flex-shrink: 0;
 }
+
+/* Mobile viewer is a single sheet: controls, image, context and metadata
+   in normal reading order. The sheet itself is the only vertical scroller. */
+@media (max-width: 767px) {
+  .overlay {
+    display: block;
+    overflow-x: clip;
+    overflow-y: auto;
+    background: var(--app-bg);
+    backdrop-filter: none;
+    overscroll-behavior-y: contain;
+  }
+
+  .mainPanel,
+  .mainPanelFull,
+  .mainPanelShifted {
+    display: contents;
+    height: auto;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .toolbar {
+    position: sticky;
+    top: 0;
+    align-items: center;
+    gap: var(--space-2);
+    background: var(--app-bg);
+    padding: var(--space-3) var(--space-3);
+    padding-top: max(var(--space-3), env(safe-area-inset-top, 0px));
+  }
+
+  .toolbar::before {
+    display: none;
+  }
+
+  .toolbarLeft {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .toolbarLeft > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .toolbarActions {
+    flex-shrink: 0;
+  }
+
+  .toolbar button,
+  .navButton {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .navButton {
+    position: relative;
+    display: inline-flex;
+    transform: none;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin-inline: var(--space-3);
+    margin-block: var(--space-1);
+  }
+
+  .imageStage {
+    min-height: 200px;
+    padding: var(--space-2) var(--space-3);
+    overflow: visible;
+  }
+
+  .imageContained {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 75dvh;
+  }
+
+  .sensitiveImageStage,
+  .sensitiveImageStage > div:first-child {
+    height: auto;
+    min-height: 200px;
+  }
+
+  .sidebar:global(.lq-surface),
+  .sidebarVisible,
+  .sidebarHidden {
+    position: static;
+    display: block;
+    transform: none;
+    overflow: visible;
+    width: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .sidebarContent {
+    padding: var(--space-4) var(--space-3);
+    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .contextCard:global(.lq-surface),
+  .infoCard,
+  .description,
+  .miniStatCard,
+  .miniStatCardWide {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    padding: 0 !important;
+  }
+
+  .reviewSource {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    min-height: 44px;
+    padding-inline: 0;
+  }
+
+  .reviewSources {
+    border: 0;
+  }
+}

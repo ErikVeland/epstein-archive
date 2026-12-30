@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   background: var(--glass-bg-strong);
-  z-index: 150;
+  z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -61,7 +61,10 @@
 
 .content {
   flex: 1;
+  min-height: 0;
+  overflow-x: clip;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .hint {

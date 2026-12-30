@@ -156,3 +156,17 @@
 .riskMuted {
   color: var(--text-muted);
 }
+
+@media (max-width: 767px) {
+  .dropdown {
+    position: static;
+    overflow: visible;
+  }
+  .results {
+    max-height: none;
+    overflow: visible;
+  }
+  .resultButton {
+    min-height: 44px;
+  }
+}

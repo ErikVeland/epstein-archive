@@ -178,14 +178,6 @@ export function useEmailWorkspaceData({
         setThreadsHasMore(response.meta.hasMore);
         setThreadsNextCursor(response.meta.nextCursor);
         setThreadsTotal(response.meta.total);
-
-        if (
-          !append &&
-          selectedThreadId &&
-          !response.data.find((thread) => thread.threadId === selectedThreadId)
-        ) {
-          setSelectedThreadId(null);
-        }
       } catch (error) {
         console.error(error);
         setThreadsError(formatUiError(error, 'Failed to load threads'));
@@ -209,7 +201,6 @@ export function useEmailWorkspaceData({
       hasAttachmentsOnly,
       minRisk,
       selectedMailboxId,
-      selectedThreadId,
       showSuppressedJunk,
       showYahooPostMortem,
       showEmptyBodies,
@@ -295,10 +286,9 @@ export function useEmailWorkspaceData({
       autoOpenedThreadRef.current = null;
       setSelectedThreadId(threadId);
       setExpandedMessages({});
-      updateUrlState({ threadId, messageId: null });
       void loadThread(threadId);
     },
-    [loadThread, updateUrlState],
+    [loadThread],
   );
 
   const handleToggleMessage = useCallback(

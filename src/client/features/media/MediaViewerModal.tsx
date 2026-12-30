@@ -23,6 +23,7 @@ import LocationMap from '@client/components/visualizations/LocationMap';
 import TagSelector, { TagData } from '@client/components/common/TagSelector';
 import PeopleSelector, { PersonData } from '@client/components/entities/PeopleSelector';
 import { useBackLinkState } from '@client/hooks/useReliableBackNavigation';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import { useScrollLock } from '@client/hooks/useScrollLock';
 import { apiClient } from '@client/services/apiClient';
 import { useToasts } from '@client/components/common/useToasts';
@@ -50,6 +51,8 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
   onEntityClick,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const isMobile = useIsMobile();
+  const overlayRef = useRef<HTMLDivElement>(null);
   const [showSidebar, setShowSidebar] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : false,
   );
@@ -105,20 +108,33 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
 
   const touchStartRef = useRef<number | null>(null);
   const touchEndRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+  const touchEndYRef = useRef<number | null>(null);
   const minSwipeDistance = 50;
 
   const onTouchStart = (e: React.TouchEvent) => {
     touchEndRef.current = null;
+    touchEndYRef.current = null;
     touchStartRef.current = e.targetTouches[0].clientX;
+    touchStartYRef.current = e.targetTouches[0].clientY;
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
     touchEndRef.current = e.targetTouches[0].clientX;
+    touchEndYRef.current = e.targetTouches[0].clientY;
   };
 
   const onTouchEnd = () => {
-    if (!touchStartRef.current || !touchEndRef.current) return;
+    if (
+      touchStartRef.current === null ||
+      touchEndRef.current === null ||
+      touchStartYRef.current === null ||
+      touchEndYRef.current === null
+    )
+      return;
     const distance = touchStartRef.current - touchEndRef.current;
+    const verticalDistance = touchStartYRef.current - touchEndYRef.current;
+    if (Math.abs(verticalDistance) >= Math.abs(distance)) return;
     if (distance > minSwipeDistance) handleNext();
     if (distance < -minSwipeDistance) handlePrev();
   };
@@ -206,11 +222,17 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
   };
 
   const handleNext = useCallback(() => {
-    if (currentIndex < images.length - 1) setCurrentIndex((prev) => prev + 1);
+    if (currentIndex < images.length - 1) {
+      setCurrentIndex((prev) => prev + 1);
+      overlayRef.current?.scrollTo({ top: 0 });
+    }
   }, [currentIndex, images.length]);
 
   const handlePrev = useCallback(() => {
-    if (currentIndex > 0) setCurrentIndex((prev) => prev - 1);
+    if (currentIndex > 0) {
+      setCurrentIndex((prev) => prev - 1);
+      overlayRef.current?.scrollTo({ top: 0 });
+    }
   }, [currentIndex]);
 
   const handleKeyDown = useCallback(
@@ -373,7 +395,13 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
   );
 
   return createPortal(
-    <Box className={styles.overlay}>
+    <div
+      ref={overlayRef}
+      className={styles.overlay}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Image details"
+    >
       <Box
         className={cn(
           styles.mainPanel,
@@ -382,7 +410,13 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
       >
         <Flex justify="between" align="center" className={styles.toolbar}>
           <Flex align="center" gap="md" className={styles.toolbarLeft}>
-            <Button variant="glass" size="sm" onClick={onClose} title="Close Resolution Viewer">
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={onClose}
+              title="Close Resolution Viewer"
+              aria-label="Close viewer"
+            >
               <Icon name="X" size="md" />
             </Button>
             <Stack gap="0">
@@ -401,14 +435,19 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
           </Flex>
 
           <Flex align="center" gap="sm" className={styles.toolbarActions}>
-            <Button variant="glass" size="sm" onClick={handleShare}>
+            <Button variant="glass" size="sm" onClick={handleShare} aria-label="Share image">
               {showCopied ? (
                 <Icon name="Check" size="md" className={styles.successIcon} />
               ) : (
                 <Icon name="Share2" size="md" />
               )}
             </Button>
-            <Button variant="glass" size="sm" onClick={() => setIsZoomed(!isZoomed)}>
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={() => setIsZoomed(!isZoomed)}
+              aria-label={isZoomed ? 'Fit image' : 'Zoom image'}
+            >
               {isZoomed ? <Icon name="Minimize2" size="md" /> : <Icon name="Maximize2" size="md" />}
             </Button>
             {isAdmin && (
@@ -422,13 +461,16 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
                 <Icon name="RotateCw" size="md" />
               </Button>
             )}
-            <Button
-              variant={showSidebar ? 'accent-solid' : 'glass'}
-              size="sm"
-              onClick={() => setShowSidebar(!showSidebar)}
-            >
-              <Icon name="Info" size="md" />
-            </Button>
+            {!isMobile && (
+              <Button
+                variant={showSidebar ? 'accent-solid' : 'glass'}
+                size="sm"
+                onClick={() => setShowSidebar(!showSidebar)}
+                aria-label="Toggle image information"
+              >
+                <Icon name="Info" size="md" />
+              </Button>
+            )}
           </Flex>
         </Flex>
 
@@ -437,6 +479,7 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
             variant="glass"
             className={cn(styles.navButton, styles.navButtonLeft)}
             onClick={handlePrev}
+            aria-label="Previous image"
           >
             <Icon name="ChevronLeft" size="xl" />
           </Button>
@@ -446,6 +489,7 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
             variant="glass"
             className={cn(styles.navButton, styles.navButtonRight)}
             onClick={handleNext}
+            aria-label="Next image"
           >
             <Icon name="ChevronRight" size="xl" />
           </Button>
@@ -453,7 +497,9 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
 
         <Box
           className={styles.imageStage}
-          onClick={() => setShowSidebar(false)}
+          onClick={() => {
+            if (!isMobile) setShowSidebar(false);
+          }}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
@@ -514,9 +560,16 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
                     <Icon name="Edit2" size="sm" />
                   </Button>
                 )}
-                <Button variant="glass" size="sm" onClick={() => setShowSidebar(false)}>
-                  <Icon name="X" size="sm" />
-                </Button>
+                {!isMobile && (
+                  <Button
+                    variant="glass"
+                    size="sm"
+                    onClick={() => setShowSidebar(false)}
+                    aria-label="Hide image information"
+                  >
+                    <Icon name="X" size="sm" />
+                  </Button>
+                )}
               </Flex>
             </Flex>
 
@@ -839,7 +892,7 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
           </Stack>
         </Stack>
       </Surface>
-    </Box>,
+    </div>,
     document.body,
   );
 };

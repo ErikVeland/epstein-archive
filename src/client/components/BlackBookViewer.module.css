@@ -741,3 +741,18 @@
     transform: translateY(0) scale(1);
   }
 }
+
+@media (max-width: 767px) {
+  .listShell {
+    height: auto;
+    background: transparent;
+  }
+  .mobileList {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .mobileList .card {
+    height: auto;
+    min-width: 0;
+  }
+}

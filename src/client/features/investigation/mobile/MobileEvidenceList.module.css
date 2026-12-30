@@ -1,8 +1,9 @@
 .root {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  overflow: hidden;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
 }
 
 .stickyHeader {
@@ -67,7 +68,7 @@
 
 .list {
   flex: 1;
-  overflow-y: auto;
+  overflow: visible;
   padding: 0.75rem 1rem;
 }
 

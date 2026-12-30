@@ -196,3 +196,14 @@
   margin-block: var(--space-2);
   font-size: var(--font-size-sm);
 }
+
+@media (max-width: 767px) {
+  .sidebar {
+    max-height: none;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+}

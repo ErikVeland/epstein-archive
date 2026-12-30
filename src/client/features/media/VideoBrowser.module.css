@@ -435,3 +435,108 @@
     opacity: 0.65;
   }
 }
+
+/* One continuous mobile feed; preserve bounded virtual grid on desktop. */
+@media (max-width: 767px) {
+  .browser,
+  .contentLayout,
+  .mainContent,
+  .gridViewport {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    margin-top: 0;
+  }
+
+  .browser,
+  .header {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .headerLayout,
+  .headerControls,
+  .controls {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .searchField {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .mobileList {
+    padding: var(--space-4);
+  }
+
+  .mobileList .videoCell {
+    padding: 0;
+  }
+
+  .mobileList .videoCard {
+    height: auto;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: transparent !important;
+  }
+
+  .mobileList .videoCardSelected {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .extensionBanner,
+  .errorBanner {
+    margin: var(--space-3) var(--space-4);
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: transparent !important;
+  }
+
+  .extensionBanner > * {
+    flex-wrap: wrap;
+  }
+
+  .footer {
+    height: auto;
+    min-height: 1.5rem;
+    background: transparent;
+    border: 0;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .playerModalOverlay {
+    padding: 0;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--app-bg);
+    backdrop-filter: none;
+  }
+
+  .playerModalFrame {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    max-width: none;
+  }
+}

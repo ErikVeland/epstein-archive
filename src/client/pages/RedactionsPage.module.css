@@ -352,3 +352,17 @@
     flex-direction: column;
   }
 }
+
+@media (max-width: 767px) {
+  .documentList {
+    max-height: none;
+    overflow: visible;
+  }
+  .documentPanel,
+  .detailPanel {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+}

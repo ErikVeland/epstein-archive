@@ -45,3 +45,13 @@
     height: 100%;
   }
 }
+
+@media (max-width: 767px) {
+  .container {
+    height: auto;
+  }
+  .mobileList {
+    display: grid;
+    gap: var(--space-4);
+  }
+}

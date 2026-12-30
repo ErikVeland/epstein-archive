@@ -247,3 +247,54 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 767px) {
+  .wrapper,
+  .body,
+  .mainContent {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .header,
+  .mobileDropdown,
+  .articleCard {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible;
+  }
+
+  .headerLayout,
+  .headerControls {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .searchField,
+  .sortField {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .mobileDropdown {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .articleList {
+    padding: var(--space-4) !important;
+  }
+
+  .articleCard:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}

@@ -82,3 +82,15 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
+
+@media (max-width: 767px) {
+  .dropdown {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .option {
+    min-height: 44px;
+  }
+}

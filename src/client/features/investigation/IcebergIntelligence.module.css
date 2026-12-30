@@ -242,3 +242,19 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 767px) {
+  .root {
+    min-height: 0;
+  }
+  .feedPanel,
+  .pathPanel,
+  .evidencePanel {
+    min-height: 0;
+    overflow: visible;
+  }
+  .leadList {
+    max-height: none;
+    overflow: visible;
+  }
+}

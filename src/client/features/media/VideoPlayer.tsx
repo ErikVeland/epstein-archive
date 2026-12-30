@@ -148,11 +148,21 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  const scrollToSegment = useCallback((index: number) => {
+  const scrollToSegment = useCallback((index: number, explicit = true) => {
     if (!transcriptRef.current?.parentElement) return;
     const container = transcriptRef.current.parentElement;
     const element = transcriptRef.current.children[index] as HTMLElement;
     if (!element) return;
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      const bounds = container.getBoundingClientRect();
+      if (
+        bounds.height > 0 &&
+        (explicit || (bounds.top < window.innerHeight && bounds.bottom > 0))
+      ) {
+        element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      return;
+    }
     const offset = element.offsetTop - container.offsetTop;
     container.scrollTo({
       top: offset - container.clientHeight / 2 + element.clientHeight / 2,
@@ -164,6 +174,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!overlayRef.current) return;
     const element = overlayRef.current.children[index] as HTMLElement;
     if (!element) return;
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     overlayRef.current.scrollTo({
       top: element.offsetTop - overlayRef.current.clientHeight / 2 + element.clientHeight / 2,
       behavior: 'smooth',
@@ -178,7 +192,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const index = transcript.findIndex((seg) => time >= seg.start && time < seg.end);
     if (index !== -1 && index !== activeSegmentIndex) {
       setActiveSegmentIndex(index);
-      scrollToSegment(index);
+      scrollToSegment(index, false);
     }
   }, [transcript, activeSegmentIndex, scrollToSegment]);
 
@@ -319,12 +333,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       const index = transcript.findIndex(
         (seg) => currentTime >= seg.start && currentTime < seg.end,
       );
-      const element = overlayRef.current.children[index] as HTMLElement;
-      if (!element) return;
-      overlayRef.current.scrollTo({
-        top: element.offsetTop - overlayRef.current.clientHeight / 2 + element.clientHeight / 2,
-        behavior: 'smooth',
-      });
+      if (index >= 0) scrollOverlayToSegment(index);
     }, 50);
   };
 

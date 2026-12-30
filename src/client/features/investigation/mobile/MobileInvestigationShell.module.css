@@ -1,9 +1,9 @@
 .root {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  height: 100dvh;
-  overflow: hidden;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
   background: var(--lq-surface-1);
 }
 
@@ -52,8 +52,7 @@
 .content {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: visible;
   padding-bottom: 4.5rem;
 }
 

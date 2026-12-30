@@ -11,6 +11,7 @@ import { AddToInvestigationButton } from './common/AddToInvestigationButton';
 import { useBackLinkState } from '@client/hooks/useReliableBackNavigation';
 import { useModalFocusTrap } from '@client/hooks/useModalFocusTrap';
 import { useScrollLock } from '@client/hooks/useScrollLock';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from './common/AutoSizer';
 import styles from './BlackBookViewer.module.css';
@@ -91,6 +92,12 @@ export const BlackBookViewer: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<BlackBookCategoryFilter>('Original');
   const [knownOnly, setKnownOnly] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<BlackBookEntry | null>(null);
+  const isMobile = useIsMobile();
+  const [visibleCount, setVisibleCount] = useState(24);
+  React.useEffect(
+    () => setVisibleCount(24),
+    [searchTerm, selectedLetter, selectedCategory, knownOnly, hasPhone, hasEmail, hasAddress],
+  );
 
   React.useEffect(() => {
     const q = searchParams.get('search') || '';
@@ -234,6 +241,214 @@ export const BlackBookViewer: React.FC = () => {
     }
   };
 
+  const renderEntry = (entry: BlackBookEntry, columns: number) => {
+    const rawName = entry.source_name || extractName(entry.entry_text);
+    const displayName = showRaw ? rawName : entry.person_name || rawName;
+    const visiblePhones = entry.phone_numbers.slice(0, 2);
+    const visibleEmails = entry.email_addresses.slice(0, 1);
+    const visibleAddresses = entry.addresses.slice(0, 1);
+    const hiddenDetailCount =
+      Math.max(0, entry.phone_numbers.length - visiblePhones.length) +
+      Math.max(0, entry.email_addresses.length - visibleEmails.length) +
+      Math.max(0, entry.addresses.length - visibleAddresses.length);
+
+    return (
+      <Surface
+        key={entry.id}
+        style={{
+          width: `calc(${100 / columns}% - ${((columns - 1) * 16) / columns}px)`,
+        }}
+        className={`${styles.card} ${styles.clickableCard}`}
+        variant="glass"
+        p={4}
+        onClick={() => setSelectedEntry(entry)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            setSelectedEntry(entry);
+          }
+        }}
+        role="button"
+        tabIndex={0}
+      >
+        {/* Name - clickable if known entity */}
+        <div className={styles.cardHeader}>
+          {entry.thumbnail_path ? (
+            <div className={styles.avatar}>
+              <img
+                src={
+                  entry.thumbnail_path.startsWith('/')
+                    ? entry.thumbnail_path
+                    : `/${entry.thumbnail_path}`
+                }
+                alt={displayName}
+                className={styles.avatarImg}
+                loading="lazy"
+              />
+            </div>
+          ) : (
+            <div className={styles.fallbackAvatar}>
+              <Icon name="User" className={styles.fallbackIcon} />
+            </div>
+          )}
+          <div className={styles.nameWrap}>
+            {entry.thumbnail_path?.startsWith('/reference-portraits/') && (
+              <span className={styles.subtitle}>Reference portrait</span>
+            )}
+            {entry.person_id ? (
+              <Button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEntityClick(entry.person_id || 0);
+                }}
+                variant="ghost"
+                className={styles.entityButton}
+                title={`Review candidate profile: ${entry.candidate_name || displayName}`}
+              >
+                <span className={styles.textClamp}>{displayName}</span>
+                <Icon name="ExternalLink" className={styles.tinyExternal} />
+              </Button>
+            ) : (
+              <>
+                <h3 className={`${styles.plainName} ${styles.textClamp}`}>{displayName}</h3>
+                <Link
+                  to={`/documents?search=${encodeURIComponent(displayName)}`}
+                  state={backLinkState}
+                  onClick={(e) => e.stopPropagation()}
+                  className={styles.searchEvidenceLink}
+                  title="Search evidence for this name"
+                >
+                  <Icon name="Search" className={styles.tinyExternal} />
+                  Search Evidence
+                </Link>
+              </>
+            )}
+          </div>
+          <div className={styles.headerActions} onClick={(e) => e.stopPropagation()}>
+            <AddToInvestigationButton
+              item={{
+                id: `blackbook-${entry.id}`,
+                title: `Black Book: ${displayName}`,
+                description: `Contact entry for ${displayName}`,
+                type: 'entity',
+                sourceId: String(entry.id),
+                metadata: {
+                  entryText: entry.entry_text,
+                  phones: entry.phone_numbers,
+                  emails: entry.email_addresses,
+                },
+              }}
+              variant="icon"
+              className={styles.addButton}
+            />
+          </div>
+        </div>
+
+        {/* Contact Info */}
+        <div className={styles.contactSection}>
+          {/* Phone Numbers */}
+          {entry.phone_numbers.length > 0 && (
+            <div className={styles.infoRow}>
+              <Icon name="Phone" className={styles.infoIcon} />
+              <div className={styles.infoBody}>
+                {visiblePhones.map((phone, idx) => (
+                  <div key={idx} className={styles.infoText}>
+                    {showRaw ? phone : formatPhoneNumber(phone)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Emails */}
+          {entry.email_addresses.length > 0 && (
+            <div className={styles.infoRow}>
+              <Icon name="Mail" className={styles.infoIcon} />
+              <div className={styles.infoBody}>
+                {visibleEmails.map((email, idx) => (
+                  <div key={idx} className={styles.emailRow}>
+                    <Link
+                      to={`/emails?search=${encodeURIComponent(email)}`}
+                      state={backLinkState}
+                      onClick={(e) => e.stopPropagation()}
+                      className={styles.emailLink}
+                    >
+                      {email}
+                    </Link>
+                    <Link
+                      to={`/emails?search=${encodeURIComponent(email)}`}
+                      state={backLinkState}
+                      onClick={(e) => e.stopPropagation()}
+                      className={styles.emailActions}
+                    >
+                      <Icon name="ExternalLink" className={styles.tinyExternal} />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Addresses */}
+          {entry.addresses.length > 0 && (
+            <div className={styles.infoRow}>
+              <Icon name="MapPin" className={styles.infoIcon} />
+              <div className={styles.infoBody}>
+                {visibleAddresses.map((address, idx) => (
+                  <div key={idx} className={styles.infoText}>
+                    {address}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* No contact info */}
+          {entry.phone_numbers.length === 0 &&
+            entry.email_addresses.length === 0 &&
+            entry.addresses.length === 0 && <div className={styles.emptyInfo}>OCR text only</div>}
+          <div className={styles.openHint}>
+            <Icon name="Maximize2" className={styles.tinyExternal} />
+            <span>
+              Open full card
+              {hiddenDetailCount > 0 ? `, ${hiddenDetailCount} more` : ''}
+            </span>
+          </div>
+        </div>
+
+        {/* Metadata & Categories */}
+        <div className={styles.cardFooter}>
+          <span className={styles.subtitle}>
+            {entry.match_status === 'name_match'
+              ? 'Name match · review identity'
+              : entry.match_status === 'possible_match'
+                ? `Possible: ${entry.candidate_name}`
+                : entry.match_status === 'ambiguous'
+                  ? 'Ambiguous name · review required'
+                  : 'Unresolved transcription'}
+          </span>
+          <span
+            className={`${styles.categoryBadge} ${getCategoryBadgeClass(entry.entry_category)}`}
+          >
+            {getRecordTypeLabel(entry.entry_category)}
+          </span>
+
+          {entry.document_id && (
+            <Link
+              to={`/documents/${encodeURIComponent(String(entry.document_id))}`}
+              state={backLinkState}
+              onClick={(e) => e.stopPropagation()}
+              className={styles.documentLink}
+            >
+              <Icon name="FileText" className={styles.tinyExternal} />
+              Source Document
+            </Link>
+          )}
+        </div>
+      </Surface>
+    );
+  };
+
   if (isLoading) {
     return (
       <div className={styles.loadingState}>
@@ -363,253 +578,51 @@ export const BlackBookViewer: React.FC = () => {
 
       {/* Entries Grid - Virtualized */}
       <div className={styles.listShell}>
-        {filteredEntries.length > 0 && (
-          <AutoSizer>
-            {({ height, width }: { height: number; width: number }) => {
-              const safeHeight = height ?? 600;
-              const safeWidth = width ?? 0;
-              const columns = safeWidth >= 1024 ? 3 : safeWidth >= 768 ? 2 : 1;
-              const rowCount = Math.ceil(filteredEntries.length / columns);
+        {filteredEntries.length > 0 &&
+          (isMobile ? (
+            <div className={styles.mobileList}>
+              {filteredEntries.slice(0, visibleCount).map((entry) => renderEntry(entry, 1))}
+              {visibleCount < filteredEntries.length && (
+                <Button variant="secondary" onClick={() => setVisibleCount((count) => count + 24)}>
+                  Load more contacts ({Math.min(visibleCount, filteredEntries.length)} of{' '}
+                  {filteredEntries.length})
+                </Button>
+              )}
+            </div>
+          ) : (
+            <AutoSizer>
+              {({ height, width }: { height: number; width: number }) => {
+                const safeHeight = height ?? 600;
+                const safeWidth = width ?? 0;
+                const columns = safeWidth >= 1024 ? 3 : safeWidth >= 768 ? 2 : 1;
+                const rowCount = Math.ceil(filteredEntries.length / columns);
 
-              return (
-                <List
-                  key={`${searchTerm}:${selectedLetter}:${selectedCategory}:${knownOnly}:${hasPhone}:${hasEmail}:${hasAddress}`}
-                  height={safeHeight}
-                  itemCount={rowCount}
-                  itemSize={300}
-                  width={safeWidth || '100%'}
-                  className={styles.virtualList}
-                >
-                  {({ index, style }) => {
-                    const rowItems = filteredEntries.slice(index * columns, (index + 1) * columns);
+                return (
+                  <List
+                    key={`${searchTerm}:${selectedLetter}:${selectedCategory}:${knownOnly}:${hasPhone}:${hasEmail}:${hasAddress}`}
+                    height={safeHeight}
+                    itemCount={rowCount}
+                    itemSize={300}
+                    width={safeWidth || '100%'}
+                    className={styles.virtualList}
+                  >
+                    {({ index, style }) => {
+                      const rowItems = filteredEntries.slice(
+                        index * columns,
+                        (index + 1) * columns,
+                      );
 
-                    return (
-                      <div style={style} className={styles.row}>
-                        {rowItems.map((entry) => {
-                          const rawName = entry.source_name || extractName(entry.entry_text);
-                          const displayName = showRaw ? rawName : entry.person_name || rawName;
-                          const visiblePhones = entry.phone_numbers.slice(0, 2);
-                          const visibleEmails = entry.email_addresses.slice(0, 1);
-                          const visibleAddresses = entry.addresses.slice(0, 1);
-                          const hiddenDetailCount =
-                            Math.max(0, entry.phone_numbers.length - visiblePhones.length) +
-                            Math.max(0, entry.email_addresses.length - visibleEmails.length) +
-                            Math.max(0, entry.addresses.length - visibleAddresses.length);
-
-                          return (
-                            <Surface
-                              key={entry.id}
-                              style={{
-                                width: `calc(${100 / columns}% - ${((columns - 1) * 16) / columns}px)`,
-                              }}
-                              className={`${styles.card} ${styles.clickableCard}`}
-                              variant="glass"
-                              p={4}
-                              onClick={() => setSelectedEntry(entry)}
-                              onKeyDown={(event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                  event.preventDefault();
-                                  setSelectedEntry(entry);
-                                }
-                              }}
-                              role="button"
-                              tabIndex={0}
-                            >
-                              {/* Name - clickable if known entity */}
-                              <div className={styles.cardHeader}>
-                                {entry.thumbnail_path ? (
-                                  <div className={styles.avatar}>
-                                    <img
-                                      src={
-                                        entry.thumbnail_path.startsWith('/')
-                                          ? entry.thumbnail_path
-                                          : `/${entry.thumbnail_path}`
-                                      }
-                                      alt={displayName}
-                                      className={styles.avatarImg}
-                                      loading="lazy"
-                                    />
-                                  </div>
-                                ) : (
-                                  <div className={styles.fallbackAvatar}>
-                                    <Icon name="User" className={styles.fallbackIcon} />
-                                  </div>
-                                )}
-                                <div className={styles.nameWrap}>
-                                  {entry.thumbnail_path?.startsWith('/reference-portraits/') && (
-                                    <span className={styles.subtitle}>Reference portrait</span>
-                                  )}
-                                  {entry.person_id ? (
-                                    <Button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleEntityClick(entry.person_id || 0);
-                                      }}
-                                      variant="ghost"
-                                      className={styles.entityButton}
-                                      title={`Review candidate profile: ${entry.candidate_name || displayName}`}
-                                    >
-                                      <span className={styles.textClamp}>{displayName}</span>
-                                      <Icon name="ExternalLink" className={styles.tinyExternal} />
-                                    </Button>
-                                  ) : (
-                                    <>
-                                      <h3 className={`${styles.plainName} ${styles.textClamp}`}>
-                                        {displayName}
-                                      </h3>
-                                      <Link
-                                        to={`/documents?search=${encodeURIComponent(displayName)}`}
-                                        state={backLinkState}
-                                        onClick={(e) => e.stopPropagation()}
-                                        className={styles.searchEvidenceLink}
-                                        title="Search evidence for this name"
-                                      >
-                                        <Icon name="Search" className={styles.tinyExternal} />
-                                        Search Evidence
-                                      </Link>
-                                    </>
-                                  )}
-                                </div>
-                                <div
-                                  className={styles.headerActions}
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <AddToInvestigationButton
-                                    item={{
-                                      id: `blackbook-${entry.id}`,
-                                      title: `Black Book: ${displayName}`,
-                                      description: `Contact entry for ${displayName}`,
-                                      type: 'entity',
-                                      sourceId: String(entry.id),
-                                      metadata: {
-                                        entryText: entry.entry_text,
-                                        phones: entry.phone_numbers,
-                                        emails: entry.email_addresses,
-                                      },
-                                    }}
-                                    variant="icon"
-                                    className={styles.addButton}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Contact Info */}
-                              <div className={styles.contactSection}>
-                                {/* Phone Numbers */}
-                                {entry.phone_numbers.length > 0 && (
-                                  <div className={styles.infoRow}>
-                                    <Icon name="Phone" className={styles.infoIcon} />
-                                    <div className={styles.infoBody}>
-                                      {visiblePhones.map((phone, idx) => (
-                                        <div key={idx} className={styles.infoText}>
-                                          {showRaw ? phone : formatPhoneNumber(phone)}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Emails */}
-                                {entry.email_addresses.length > 0 && (
-                                  <div className={styles.infoRow}>
-                                    <Icon name="Mail" className={styles.infoIcon} />
-                                    <div className={styles.infoBody}>
-                                      {visibleEmails.map((email, idx) => (
-                                        <div key={idx} className={styles.emailRow}>
-                                          <Link
-                                            to={`/emails?search=${encodeURIComponent(email)}`}
-                                            state={backLinkState}
-                                            onClick={(e) => e.stopPropagation()}
-                                            className={styles.emailLink}
-                                          >
-                                            {email}
-                                          </Link>
-                                          <Link
-                                            to={`/emails?search=${encodeURIComponent(email)}`}
-                                            state={backLinkState}
-                                            onClick={(e) => e.stopPropagation()}
-                                            className={styles.emailActions}
-                                          >
-                                            <Icon
-                                              name="ExternalLink"
-                                              className={styles.tinyExternal}
-                                            />
-                                          </Link>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Addresses */}
-                                {entry.addresses.length > 0 && (
-                                  <div className={styles.infoRow}>
-                                    <Icon name="MapPin" className={styles.infoIcon} />
-                                    <div className={styles.infoBody}>
-                                      {visibleAddresses.map((address, idx) => (
-                                        <div key={idx} className={styles.infoText}>
-                                          {address}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* No contact info */}
-                                {entry.phone_numbers.length === 0 &&
-                                  entry.email_addresses.length === 0 &&
-                                  entry.addresses.length === 0 && (
-                                    <div className={styles.emptyInfo}>OCR text only</div>
-                                  )}
-                                <div className={styles.openHint}>
-                                  <Icon name="Maximize2" className={styles.tinyExternal} />
-                                  <span>
-                                    Open full card
-                                    {hiddenDetailCount > 0 ? `, ${hiddenDetailCount} more` : ''}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Metadata & Categories */}
-                              <div className={styles.cardFooter}>
-                                <span className={styles.subtitle}>
-                                  {entry.match_status === 'name_match'
-                                    ? 'Name match · review identity'
-                                    : entry.match_status === 'possible_match'
-                                      ? `Possible: ${entry.candidate_name}`
-                                      : entry.match_status === 'ambiguous'
-                                        ? 'Ambiguous name · review required'
-                                        : 'Unresolved transcription'}
-                                </span>
-                                <span
-                                  className={`${styles.categoryBadge} ${getCategoryBadgeClass(entry.entry_category)}`}
-                                >
-                                  {getRecordTypeLabel(entry.entry_category)}
-                                </span>
-
-                                {entry.document_id && (
-                                  <Link
-                                    to={`/documents/${encodeURIComponent(String(entry.document_id))}`}
-                                    state={backLinkState}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className={styles.documentLink}
-                                  >
-                                    <Icon name="FileText" className={styles.tinyExternal} />
-                                    Source Document
-                                  </Link>
-                                )}
-                              </div>
-                            </Surface>
-                          );
-                        })}
-                      </div>
-                    );
-                  }}
-                </List>
-              );
-            }}
-          </AutoSizer>
-        )}
+                      return (
+                        <div style={style} className={styles.row}>
+                          {rowItems.map((entry) => renderEntry(entry, columns))}
+                        </div>
+                      );
+                    }}
+                  </List>
+                );
+              }}
+            </AutoSizer>
+          ))}
       </div>
 
       {/* Empty State */}

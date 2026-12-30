@@ -25,6 +25,7 @@ import { MobileAlbumDropdown } from '@client/components/shared/MobileAlbumDropdo
 import { SEO } from '@client/components/common/SEO';
 import { usePaginatedMediaCollection } from '@client/hooks/usePaginatedMediaCollection';
 import { EmptyCorpus } from '@client/components/common/EmptyCorpus';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import { useListScrollRestoration } from '@client/hooks/useListScrollRestoration';
 import { apiClient } from '@client/services/apiClient';
 import { useToasts } from '@client/components/common/useToasts';
@@ -241,6 +242,7 @@ const VideoCell = React.memo(({ columnIndex, rowIndex, style, data }: GridChildC
 }, areEqual);
 
 export const VideoBrowser: React.FC = () => {
+  const isMobile = useIsMobile();
   const initialAlbumId = useMemo(() => getInitialAlbumIdFromUrl(), []);
   const [hasPeopleOnly, setHasPeopleOnly] = useState(false);
   const [extendedTranscriptSearch, setExtendedTranscriptSearch] =
@@ -483,7 +485,7 @@ export const VideoBrowser: React.FC = () => {
       />
       <Surface variant="glass-container" className={styles.browser}>
         <Surface variant="glass" className={styles.header}>
-          <Flex justify="between" align="center" gap="md" fullWidth>
+          <Flex justify="between" align="center" gap="md" fullWidth className={styles.headerLayout}>
             {/* Identity */}
             <Flex align="center" gap="md">
               <Box className={styles.iconBox}>
@@ -635,51 +637,75 @@ export const VideoBrowser: React.FC = () => {
             )}
 
             <Box className={styles.gridViewport}>
-              <AutoSizer>
-                {({ width, height }) => {
-                  if (width < 50) return null;
-                  const minColumnWidth = 240;
-                  const gap = 16;
-                  const availableWidth = width - 32;
-                  const columnCount = Math.max(
-                    1,
-                    Math.floor((availableWidth + gap) / (minColumnWidth + gap)),
-                  );
-                  const columnWidth = (availableWidth - gap * (columnCount - 1)) / columnCount;
-                  const rowCount = Math.ceil(items.length / columnCount);
-                  const rowHeight = (columnWidth * 9) / 16 + 84;
-
-                  return (
-                    <Grid
-                      columnCount={columnCount}
-                      columnWidth={columnWidth + gap}
-                      height={height}
-                      initialScrollTop={restoredScrollOffset}
-                      rowCount={rowCount}
-                      rowHeight={rowHeight + gap}
-                      width={width}
-                      itemData={{ ...gridData, columnCount }}
-                      className={styles.virtualScroller}
-                      onScroll={({ scrollTop }) => {
-                        handleGridScroll({ scrollTop });
-                      }}
-                      onItemsRendered={({ visibleRowStopIndex }) => {
-                        if (
-                          visibleRowStopIndex * columnCount >= items.length - 12 &&
-                          hasMore &&
-                          !loading
-                        ) {
-                          void loadMore();
-                        }
-                      }}
+              {isMobile ? (
+                <Stack gap="lg" className={styles.mobileList}>
+                  {items.map((item, index) => (
+                    <VideoCell
+                      key={item.id}
+                      columnIndex={0}
+                      rowIndex={index}
+                      style={{}}
+                      data={{ ...gridData, columnCount: 1 }}
+                    />
+                  ))}
+                  {hasMore && (
+                    <Button
+                      variant="secondary"
+                      loading={loading}
+                      disabled={loading}
+                      onClick={() => void loadMore()}
                     >
-                      {VideoCell}
-                    </Grid>
-                  );
-                }}
-              </AutoSizer>
+                      Load more videos
+                    </Button>
+                  )}
+                </Stack>
+              ) : (
+                <AutoSizer>
+                  {({ width, height }) => {
+                    if (width < 50) return null;
+                    const minColumnWidth = 240;
+                    const gap = 16;
+                    const availableWidth = width - 32;
+                    const columnCount = Math.max(
+                      1,
+                      Math.floor((availableWidth + gap) / (minColumnWidth + gap)),
+                    );
+                    const columnWidth = (availableWidth - gap * (columnCount - 1)) / columnCount;
+                    const rowCount = Math.ceil(items.length / columnCount);
+                    const rowHeight = (columnWidth * 9) / 16 + 84;
 
-              {loading && items.length > 0 && (
+                    return (
+                      <Grid
+                        columnCount={columnCount}
+                        columnWidth={columnWidth + gap}
+                        height={height}
+                        initialScrollTop={restoredScrollOffset}
+                        rowCount={rowCount}
+                        rowHeight={rowHeight + gap}
+                        width={width}
+                        itemData={{ ...gridData, columnCount }}
+                        className={styles.virtualScroller}
+                        onScroll={({ scrollTop }) => {
+                          handleGridScroll({ scrollTop });
+                        }}
+                        onItemsRendered={({ visibleRowStopIndex }) => {
+                          if (
+                            visibleRowStopIndex * columnCount >= items.length - 12 &&
+                            hasMore &&
+                            !loading
+                          ) {
+                            void loadMore();
+                          }
+                        }}
+                      >
+                        {VideoCell}
+                      </Grid>
+                    );
+                  }}
+                </AutoSizer>
+              )}
+
+              {!isMobile && loading && items.length > 0 && (
                 <Flex align="center" justify="center" className={styles.busyOverlay}>
                   <Surface variant="glass-strong" className={styles.busyContent}>
                     <Flex align="center" gap="md">

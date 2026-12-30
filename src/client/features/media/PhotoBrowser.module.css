@@ -561,3 +561,192 @@
 .shareSuccess {
   color: #4ade80;
 }
+
+.mediaTab {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* On a phone the page owns scrolling. No virtual viewport inside a panel. */
+@media (max-width: 767px) {
+  .mediaTab,
+  .browser:global(.lq-surface),
+  .contentLayout,
+  .mainContent,
+  .browserViewport {
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .browser:global(.lq-surface),
+  .header:global(.lq-surface) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .header {
+    padding: var(--space-3) 0;
+    gap: var(--space-3);
+  }
+
+  .headerRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .headerControls,
+  .searchRoot {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .contentLayout {
+    margin-top: var(--space-2);
+  }
+
+  .mainContent,
+  .browserViewport {
+    display: block;
+  }
+
+  .warningBanner:global(.lq-surface) {
+    border-radius: 0;
+    border: 0;
+    border-left: 3px solid var(--danger, #b91c1c);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .activeFilters {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .mobileFlow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+  }
+
+  .reviewFlow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .mobileEntry {
+    min-width: 0;
+    scroll-margin-top: var(--space-4);
+  }
+
+  .reviewFlow .mobileEntry {
+    padding-block-end: var(--space-4);
+  }
+
+  .entryTitle {
+    margin: 0 0 var(--space-2);
+    font-size: 1.25rem;
+    font-weight: var(--weight-bold);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .entryVerdict {
+    margin: 0 0 var(--space-3);
+    color: var(--text-secondary);
+    font-size: var(--type-small);
+  }
+
+  .mobileImage {
+    width: 100%;
+    background: var(--app-bg);
+  }
+
+  .mobileThumbnail {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+  }
+
+  .reviewFlow .mobileThumbnail {
+    height: auto;
+    max-height: 70dvh;
+    aspect-ratio: 4 / 3;
+    min-height: 200px;
+  }
+
+  .mobileDetail,
+  .inlineSources a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 44px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: var(--accent);
+    font-size: var(--type-small);
+    overflow-wrap: anywhere;
+  }
+
+  .mobileDetail > svg,
+  .inlineSources a > svg {
+    flex-shrink: 0;
+  }
+
+  .reviewContext {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .reviewContext p {
+    margin: var(--space-3) 0;
+  }
+
+  .inlineSources h3 {
+    margin: var(--space-4) 0 var(--space-1);
+    color: var(--text-primary);
+    font-size: var(--type-small);
+  }
+
+  .inlineSources a {
+    padding-block: var(--space-2);
+    text-decoration: none;
+  }
+
+  .inlineSources a:focus-visible,
+  .inlineSources a:hover {
+    text-decoration: underline;
+  }
+
+  .inlineSources a span span {
+    display: block;
+    font-weight: normal;
+    color: var(--text-secondary);
+  }
+
+  .loadMore {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+
+  .footer {
+    height: auto;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    background: transparent;
+  }
+}

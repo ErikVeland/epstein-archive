@@ -225,3 +225,18 @@
   background: var(--glass-bg-highlight);
   color: var(--text-primary);
 }
+
+@media (max-width: 767px) {
+  .dropdown {
+    position: static;
+    width: 100%;
+    overflow: visible;
+  }
+  .tagListScroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .tagOption {
+    min-height: 44px;
+  }
+}

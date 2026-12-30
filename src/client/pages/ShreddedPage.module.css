@@ -118,3 +118,10 @@
 .recordLink {
   display: block;
 }
+
+@media (max-width: 767px) {
+  .page {
+    height: auto;
+    overflow: visible;
+  }
+}

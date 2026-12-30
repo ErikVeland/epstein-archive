@@ -335,3 +335,17 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 767px) {
+  .root {
+    height: auto;
+    overflow: visible;
+  }
+  .viewerPane {
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+  .previewImage {
+    max-height: none;
+  }
+}

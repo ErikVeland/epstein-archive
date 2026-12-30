@@ -692,3 +692,79 @@
     max-width: 8rem;
   }
 }
+
+@media (max-width: 767px) {
+  .root,
+  .header,
+  .sidebar,
+  .overlayPanel {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .root,
+  .content {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .playerShell {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    min-height: 12rem;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    transform: none;
+  }
+
+  .sidebarClosed {
+    display: none;
+  }
+
+  .sidebarBody {
+    max-height: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  .searchSticky {
+    position: static;
+  }
+
+  .overlayBackdrop {
+    display: block;
+    padding: 0;
+    background: var(--app-bg);
+    backdrop-filter: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .overlayPanel,
+  .overlayTranscriptList {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .overlaySegmentButton {
+    border: 0;
+    border-radius: 0;
+  }
+}

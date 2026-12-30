@@ -151,3 +151,34 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 767px) {
+  .container,
+  .contentArea,
+  .tabPanel {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .container {
+    padding-bottom: 0;
+  }
+
+  .tabBar {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .tabButton {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: var(--space-2);
+  }
+}

@@ -197,3 +197,13 @@
     display: none;
   }
 }
+
+@media (max-width: 767px) {
+  .peopleList,
+  .peerList,
+  .evidence,
+  .yearDetails {
+    max-height: none;
+    overflow: visible;
+  }
+}

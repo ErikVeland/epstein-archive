@@ -311,3 +311,21 @@
     grid-column: 1 / -1;
   }
 }
+
+@media (max-width: 767px) {
+  .pdfViewer,
+  .pdfViewerSide {
+    min-height: 0;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+  }
+  .sideBySide {
+    flex-direction: column;
+    min-height: 0;
+    overflow: visible;
+  }
+  .sidePane {
+    overflow: visible;
+  }
+}

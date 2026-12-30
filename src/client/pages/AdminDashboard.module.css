@@ -763,3 +763,9 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 767px) {
+  .tableScrollTall {
+    max-height: none;
+  }
+}

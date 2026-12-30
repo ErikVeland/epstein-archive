@@ -531,3 +531,15 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 767px) {
+  .searchResults {
+    position: static;
+    overflow: visible;
+    z-index: auto;
+  }
+  .searchResultsList {
+    max-height: none;
+    overflow: visible;
+  }
+}

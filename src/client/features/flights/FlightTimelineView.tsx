@@ -1,6 +1,7 @@
 import React from 'react';
 import { FixedSizeList as List } from 'react-window';
-import { Box } from '@client/design-system/lib';
+import { Box, Button } from '@client/design-system/lib';
+import { useIsMobile } from '@client/hooks/useIsMobile';
 import AutoSizer from '@client/components/common/AutoSizer';
 import { FlightCard } from './FlightCard';
 import { EmptyCorpus } from '@client/components/common/EmptyCorpus';
@@ -15,6 +16,9 @@ interface FlightTimelineViewProps {
 
 export const FlightTimelineView: React.FC<FlightTimelineViewProps> = ({ flights, formatDate }) => {
   const { initialScrollOffset, onScroll } = useListScrollRestoration('/flights');
+  const isMobile = useIsMobile();
+  const [visibleCount, setVisibleCount] = React.useState(25);
+  React.useEffect(() => setVisibleCount(25), [flights]);
 
   return (
     <Box className={styles.container}>
@@ -24,6 +28,17 @@ export const FlightTimelineView: React.FC<FlightTimelineViewProps> = ({ flights,
           title="No Flight Records"
           body="Flight logs for the Epstein aircraft are imported from the source manifest during ingestion. No records have been loaded yet — run the flights ingestion pipeline to populate this view."
         />
+      ) : isMobile ? (
+        <div className={styles.mobileList}>
+          {flights.slice(0, visibleCount).map((flight) => (
+            <FlightCard key={flight.id} flight={flight} formatDate={formatDate} />
+          ))}
+          {visibleCount < flights.length && (
+            <Button variant="secondary" onClick={() => setVisibleCount((count) => count + 25)}>
+              Load more flights ({Math.min(visibleCount, flights.length)} of {flights.length})
+            </Button>
+          )}
+        </div>
       ) : (
         <>
           <div className={styles.boardHeader} aria-hidden="true">

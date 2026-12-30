@@ -140,7 +140,7 @@ export const EmailMailboxSidebar: React.FC<EmailMailboxSidebarProps> = ({
           <Icon name="BookOpen" />
           <span>Browse all people</span>
         </div>
-        <div className={styles.scrollListWrapper} style={{ overflowY: 'auto', maxHeight: '40vh' }}>
+        <div className={styles.scrollListWrapper}>
           {STATIC_PEOPLE.map((person) => (
             <div
               key={person}

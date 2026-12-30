@@ -2,8 +2,9 @@
 .root {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  overflow: hidden;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
 }
 
 .tabs {
@@ -41,7 +42,7 @@
 
 .content {
   flex: 1;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 .placeholder {

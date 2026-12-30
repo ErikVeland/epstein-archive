@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './EmailClient.module.css';
 import { Surface, Flex } from '@client/design-system/lib';
 
 interface EmailAnalyticsPaneProps {
@@ -9,7 +10,7 @@ interface EmailAnalyticsPaneProps {
 
 export const EmailAnalyticsPane: React.FC<EmailAnalyticsPaneProps> = ({ analyticsData }) => {
   return (
-    <div style={{ padding: 'var(--space-5)', height: '100%', overflowY: 'auto' }}>
+    <div className={styles.analyticsFlow}>
       <div style={{ marginBottom: 'var(--space-4)' }}>
         <h3
           style={{
@@ -40,6 +41,7 @@ export const EmailAnalyticsPane: React.FC<EmailAnalyticsPaneProps> = ({ analytic
             <Surface
               key={idx}
               variant="glass"
+              className={styles.analyticsRow}
               style={{
                 padding: 'var(--space-4)',
                 borderRadius: 'var(--radius-md)',

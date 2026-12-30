@@ -387,3 +387,11 @@
 .fileTypeLabel {
   transition: color 0.15s ease;
 }
+
+@media (max-width: 767px) {
+  .fileTypeList {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+}

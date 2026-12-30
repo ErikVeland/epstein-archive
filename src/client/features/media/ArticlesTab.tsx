@@ -166,7 +166,7 @@ export const ArticlesTab: React.FC = () => {
     <Box className={styles.wrapper}>
       {/* Header */}
       <Surface variant="glass" className={styles.header}>
-        <Flex justify="between" align="center" gap="md" fullWidth>
+        <Flex justify="between" align="center" gap="md" fullWidth className={styles.headerLayout}>
           <Flex align="center" gap="md">
             <Box className={styles.iconBox}>
               <Icon name="Newspaper" size="lg" />
@@ -319,7 +319,7 @@ export const ArticlesTab: React.FC = () => {
               <div className={styles.spinner} />
             </Flex>
           ) : (
-            <Stack gap="xl" p="xl">
+            <Stack gap="xl" p="xl" className={styles.articleList}>
               {articles.length === 0 ? (
                 <EmptyCorpus
                   icon="Newspaper"
@@ -345,7 +345,12 @@ export const ArticlesTab: React.FC = () => {
                     >
                       <Box className={styles.hero}>
                         {article.imageUrl ? (
-                          <img src={article.imageUrl} alt="" className={styles.heroImage} />
+                          <img
+                            src={article.imageUrl}
+                            alt=""
+                            className={styles.heroImage}
+                            loading="lazy"
+                          />
                         ) : (
                           <Flex align="center" justify="center" className={styles.heroFallback}>
                             <Icon name="Newspaper" size="xl" className={styles.iconMuted} />

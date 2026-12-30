@@ -230,3 +230,10 @@
   font-size: var(--type-xxxs);
   padding: var(--space-1) 0;
 }
+
+@media (max-width: 767px) {
+  .previewList {
+    max-height: none;
+    overflow: visible;
+  }
+}

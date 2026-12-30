@@ -169,17 +169,27 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (index !== -1 && index !== activeSegmentIndex) {
       setActiveSegmentIndex(index);
       if (!normalizedTranscriptQuery) {
-        scrollToSegment(index);
+        scrollToSegment(index, false);
       }
     }
   };
 
-  const scrollToSegment = useCallback((index: number) => {
-    if (!transcriptRef.current) return;
-    const element = transcriptRef.current.children[index] as HTMLElement;
-    if (!element) return;
-    transcriptRef.current.scrollTo({
-      top: element.offsetTop - transcriptRef.current.clientHeight / 2,
+  const scrollToSegment = useCallback((index: number, explicit = true) => {
+    const container = transcriptRef.current;
+    const element = container?.querySelectorAll<HTMLElement>(`.${styles.segment}`)[index];
+    if (!container || !element) return;
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      const bounds = container.getBoundingClientRect();
+      // Follow playback only while the transcript is already on screen; never
+      // drag a mobile listener away from their controls or visualiser.
+      if (explicit || (bounds.top < window.innerHeight && bounds.bottom > 0)) {
+        element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      return;
+    }
+    const offset = element.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    container.scrollTo({
+      top: container.scrollTop + offset - container.clientHeight / 2,
       behavior: 'smooth',
     });
   }, []);

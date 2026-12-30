@@ -1846,3 +1846,19 @@
   gap: var(--space-1);
   flex-shrink: 0;
 }
+
+@media (max-width: 767px) {
+  .root {
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+    background: transparent;
+    border-radius: 0;
+  }
+  .dashboard,
+  .scrollArea,
+  .mainContent {
+    overflow: visible;
+    min-height: 0;
+  }
+}

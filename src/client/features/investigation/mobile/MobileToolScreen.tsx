@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import Icon from '@client/components/common/Icon';
+import { useScrollLock } from '@client/hooks/useScrollLock';
 import styles from './MobileToolScreen.module.css';
 
 import { Button } from '@client/design-system/lib';
@@ -22,6 +23,7 @@ export function MobileToolScreen({
   onAction,
   children,
 }: MobileToolScreenProps) {
+  useScrollLock(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef<number>(0);
   const [showHint, setShowHint] = useState<boolean>(() => localStorage.getItem(HINT_KEY) === null);
@@ -60,14 +62,14 @@ export function MobileToolScreen({
   );
 
   return (
-    <div
-      ref={rootRef}
-      className={styles.root}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-    >
-      <div className={styles.header}>
+    <div ref={rootRef} className={styles.root}>
+      <div
+        className={styles.header}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={() => rootRef.current?.style.removeProperty('--swipe-y')}
+      >
         <Button unstyled className={styles.backBtn} onClick={onBack} type="button">
           <Icon name="ChevronLeft" size="md" />
           Back
@@ -86,7 +88,7 @@ export function MobileToolScreen({
 
       {showHint && (
         <div className={styles.hint} onClick={dismissHint}>
-          Swipe down to dismiss
+          Swipe down on the header to dismiss
         </div>
       )}
     </div>
