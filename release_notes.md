@@ -1,5 +1,14 @@
 # Release Notes
 
+## 22.10.19 - 2026-12-31 - Media preferences and share previews
+
+### Fixes
+
+- Respect the saved sensitive-content preference in galleries and viewers; individual reveal does not enable the global preference.
+- Keep viewer navigation and keyboard controls available while a sensitive image is hidden.
+- Use photo-specific share metadata for public images while withholding sensitive previews.
+- Distinguish genuine images with misleading captions from fabricated images.
+
 ## 22.10.18 - 2026-12-30 - Mobile reading and navigation
 
 ### Fixes

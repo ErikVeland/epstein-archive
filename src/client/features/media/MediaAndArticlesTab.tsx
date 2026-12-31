@@ -8,6 +8,7 @@ import { SEO } from '@client/components/common/SEO';
 import { cn } from '@client/utils/cn';
 import styles from './MediaAndArticlesTab.module.css';
 import { MEDIA_REVIEW_COLLECTIONS, reviewCollectionForPath } from '@shared/mediaReviewCollections';
+import { buildPhotoShareMetadata } from '@shared/mediaPhotoShare';
 
 import { Button } from '@client/design-system/lib';
 
@@ -26,6 +27,7 @@ export const MediaAndArticlesTab: React.FC = () => {
   const backLinkState = useBackLinkState();
   const { isAdmin } = useAuth();
   const [shareMetadata, setShareMetadata] = useState<{
+    route: string;
     title: string;
     description: string;
     image?: string;
@@ -45,14 +47,18 @@ export const MediaAndArticlesTab: React.FC = () => {
   const activeSubTab = getActiveSubTab();
   const reviewCollection = reviewCollectionForPath(location.pathname);
   const reviewMeta = reviewCollection ? MEDIA_REVIEW_COLLECTIONS[reviewCollection] : null;
-  const effectiveShareMetadata = reviewMeta
-    ? {
-        title: reviewMeta.title,
-        description: reviewMeta.description,
-        image: `${window.location.origin}/epstein-files.jpg`,
-        imageAlt: 'Epstein Files archive',
-      }
-    : shareMetadata;
+  const route = location.pathname + location.search;
+  const effectiveShareMetadata =
+    shareMetadata?.route === route
+      ? shareMetadata
+      : reviewMeta
+        ? {
+            title: reviewMeta.title,
+            description: reviewMeta.description,
+            image: `${window.location.origin}/epstein-files.jpg`,
+            imageAlt: 'Epstein Files archive',
+          }
+        : null;
   const shareUrl = useMemo(
     () => `${window.location.origin}${location.pathname}${location.search}`,
     [location.pathname, location.search],
@@ -62,7 +68,7 @@ export const MediaAndArticlesTab: React.FC = () => {
   useEffect(() => {
     if (location.pathname === '/media') {
       const params = new URLSearchParams(location.search);
-      const hasAudioHints = params.has('albumId') || params.has('id');
+      const hasAudioHints = !params.has('photoId') && (params.has('albumId') || params.has('id'));
       navigate(
         {
           pathname: hasAudioHints ? '/media/audio' : '/media/photos',
@@ -74,94 +80,75 @@ export const MediaAndArticlesTab: React.FC = () => {
   }, [backLinkState, location.pathname, location.search, navigate]);
 
   useEffect(() => {
-    if (reviewCollection) return;
     let cancelled = false;
     const params = new URLSearchParams(location.search);
     const albumId = params.get('albumId');
-    const mediaId = params.get('id') || params.get('photoId');
-
-    const setDefault = () => {
-      if (!cancelled) {
-        setShareMetadata({
-          title: 'Epstein Media Archive',
-          description:
-            'Explore photos, audio, and video records linked to the Epstein files archive.',
-          image: `${window.location.origin}/epstein-files.jpg`,
-          imageAlt: 'Epstein Files media archive',
-        });
-      }
-    };
+    const mediaId = params.get('photoId') || params.get('id');
+    const baseUrl = window.location.origin;
 
     const resolve = async () => {
       try {
-        if (location.pathname === '/media/photos' && mediaId) {
-          const imageUrl = `${window.location.origin}/api/media/images/${mediaId}/file`;
-          setShareMetadata({
-            title: `Epstein Photo ${mediaId}`,
-            description: 'Shared image from the Epstein Files media archive.',
-            image: imageUrl,
-            imageAlt: `Epstein media image ${mediaId}`,
-          });
+        if (
+          (location.pathname === '/media/photos' || reviewCollection) &&
+          mediaId &&
+          /^[1-9][0-9]{0,15}$/.test(mediaId)
+        ) {
+          const endpoint = reviewCollection
+            ? `/api/media/images?reviewCollection=${reviewCollection}&reviewItemId=${mediaId}&page=1&limit=24`
+            : `/api/media/images/${mediaId}`;
+          const response = await fetch(endpoint);
+          if (!response.ok || cancelled) return;
+          const payload = await response.json();
+          const photo = reviewCollection
+            ? Array.isArray(payload)
+              ? payload.find((item) => String(item.id) === mediaId)
+              : null
+            : payload;
+          if (!photo || String(photo.id) !== mediaId || cancelled) return;
+          // Review route data is independently validated by its collection list.
+          // SSR resolves aliases and determines stamped preview eligibility for crawlers.
+          const details = buildPhotoShareMetadata(baseUrl, photo, reviewCollection);
+          if (!cancelled) setShareMetadata({ route, ...details });
           return;
         }
 
+        if (reviewCollection) return;
         if (location.pathname === '/media/audio' && mediaId) {
-          setShareMetadata({
-            title: `Epstein Audio ${mediaId}`,
-            description: 'Shared audio record from the Epstein Files media archive.',
-            image: `${window.location.origin}/epstein-files.jpg`, // Audio has no thumbnail endpoint
-            imageAlt: `Audio recording ${mediaId}`,
-          });
+          if (!cancelled)
+            setShareMetadata({
+              route,
+              title: `Epstein Audio ${mediaId}`,
+              description: 'Shared audio record from the Epstein Files media archive.',
+              image: `${baseUrl}/epstein-files.jpg`,
+              imageAlt: `Audio recording ${mediaId}`,
+            });
           return;
         }
 
         if (location.pathname === '/media/video' && mediaId) {
-          setShareMetadata({
-            title: `Epstein Video ${mediaId}`,
-            description: 'Shared video record from the Epstein Files media archive.',
-            image: `${window.location.origin}/api/media/video/${mediaId}/thumbnail`,
-            imageAlt: `Video thumbnail ${mediaId}`,
-          });
+          if (!cancelled)
+            setShareMetadata({
+              route,
+              title: `Epstein Video ${mediaId}`,
+              description: 'Shared video record from the Epstein Files media archive.',
+              image: `${baseUrl}/epstein-files.jpg`,
+              imageAlt: `Video recording ${mediaId}`,
+            });
           return;
         }
 
         if (albumId) {
-          if (location.pathname === '/media/video') {
-            const firstVideoRes = await fetch(`/api/media/video?albumId=${albumId}&page=1&limit=1`);
-            if (firstVideoRes.ok) {
-              const payload = await firstVideoRes.json();
-              const firstVideoId = payload?.mediaItems?.[0]?.id;
-              if (firstVideoId) {
-                setShareMetadata({
-                  title: `Epstein Video Album ${albumId}`,
-                  description: 'Shared video album from the Epstein Files archive.',
-                  image: `${window.location.origin}/api/media/video/${firstVideoId}/thumbnail`,
-                  imageAlt: `Video album ${albumId} preview`,
-                });
-                return;
-              }
-            }
-          }
-
-          const firstImageRes = await fetch(`/api/media/images?albumId=${albumId}&page=1&limit=1`);
-          if (firstImageRes.ok) {
-            const payload = await firstImageRes.json();
-            const firstImageId = Array.isArray(payload) ? payload[0]?.id : payload?.data?.[0]?.id;
-            if (firstImageId) {
-              setShareMetadata({
-                title: `Epstein Media Album ${albumId}`,
-                description: 'Shared media album from the Epstein Files archive.',
-                image: `${window.location.origin}/api/media/images/${firstImageId}/file`,
-                imageAlt: `Album ${albumId} preview`,
-              });
-              return;
-            }
-          }
+          if (!cancelled)
+            setShareMetadata({
+              route,
+              title: `Epstein Media Album ${albumId}`,
+              description: 'Shared media album from the Epstein Files archive.',
+              image: `${baseUrl}/epstein-files.jpg`,
+              imageAlt: `Album ${albumId} preview`,
+            });
         }
-
-        setDefault();
       } catch {
-        setDefault();
+        // The route-level neutral preview remains safe if details are unavailable.
       }
     };
 
@@ -169,7 +156,7 @@ export const MediaAndArticlesTab: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [location.pathname, location.search, reviewCollection]);
+  }, [location.pathname, location.search, reviewCollection, route]);
 
   const navigateToTab = (tab: string) => {
     navigate(

@@ -134,7 +134,11 @@ const AudioRow = React.memo(({ index, style, data }: ListChildComponentProps<Aud
             >
               <Stack gap="none">
                 <Box className={styles.cardHeader}>
-                  <SensitiveContent isSensitive={item.isSensitive} className={styles.mediaArea}>
+                  <SensitiveContent
+                    isSensitive={item.isSensitive}
+                    resetKey={item.id}
+                    className={styles.mediaArea}
+                  >
                     {displayImage ? (
                       <img
                         src={displayImage}

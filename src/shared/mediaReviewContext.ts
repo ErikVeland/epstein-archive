@@ -78,11 +78,13 @@ export function buildMediaReviewContext(description: string, metadataValue: unkn
     .trim();
   const verdict = asText(metadata.reviewVerdict);
   const status = asText(provenance.status);
+  const misleadingContext = verdict === 'misleading_context' || status === 'misleading_context';
   const unresolved = verdict === 'unresolved' || status === 'unresolved';
   return {
     paragraphs: sourceBlocks.length ? sourceBlocks : paragraphs(readable),
     sources: [...sources.values()],
     unresolved,
+    misleadingContext,
     status,
   };
 }

@@ -325,6 +325,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
           <div className={s.footerActions}>
             <Button
               unstyled
+              aria-pressed={showAllSensitive}
               className={`${s.footerToggle} ${showAllSensitive ? s.footerToggleActive : ''}`}
               onClick={() => {
                 toggleShowAllSensitive();

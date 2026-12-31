@@ -224,6 +224,7 @@ const Footer: React.FC<FooterProps> = ({ onVersionClick }) => {
             <Button
               unstyled
               onClick={toggleShowAllSensitive}
+              aria-pressed={showAllSensitive}
               className={`${s.sensitiveBtn} ${showAllSensitive ? s.sensitiveBtnActive : ''}`}
               title={
                 showAllSensitive

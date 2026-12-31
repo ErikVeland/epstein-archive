@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Icon from '@client/components/common/Icon';
-import { useSensitiveSettings } from '@client/contexts/SensitiveSettingsContext';
+import { useSensitiveVisibility } from '@client/contexts/SensitiveSettingsContext';
 import { TranscriptSegment, Chapter } from './AudioPlayer';
 import { CloseButton } from '@client/components/common/CloseButton';
 import { useScrollLock } from '@client/hooks/useScrollLock';
@@ -42,7 +42,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { showAllSensitive, setShowAllSensitive } = useSensitiveSettings();
+  const { isRevealed: hasRevealed, reveal } = useSensitiveVisibility(isSensitive, src);
   const overlayRef = useRef<HTMLDivElement>(null);
   const controlsTimeoutRef = useRef<number | null>(null);
   const copyTimeoutRef = useRef<number | null>(null);
@@ -96,8 +96,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       .map(({ index }) => index);
   }, [transcript, normalizedTranscriptQuery]);
 
-  const hasRevealed = !isSensitive || showAllSensitive;
-
   const toggleTranscript = () => {
     setShowTranscript((prev) => {
       const next = !prev;
@@ -135,7 +133,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!videoRef.current) return;
     videoRef.current.volume = volume;
     videoRef.current.playbackRate = playbackRate;
-    if (autoPlay && hasRevealed) {
+    if (!hasRevealed) {
+      videoRef.current.pause();
+      return;
+    }
+    if (autoPlay) {
       videoRef.current.play().catch((e) => console.warn('Autoplay failed:', e));
     }
   }, [autoPlay, hasRevealed, playbackRate, volume]);
@@ -270,17 +272,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   };
 
   const togglePlay = () => {
-    if (!videoRef.current) return;
+    if (!hasRevealed || !videoRef.current) return;
     if (isPlaying) videoRef.current.pause();
     else videoRef.current.play();
     setIsPlaying(!isPlaying);
   };
 
   const handleReveal = () => {
-    setShowAllSensitive(true);
-    if (!videoRef.current) return;
-    videoRef.current.play().catch(console.error);
-    setIsPlaying(true);
+    reveal();
   };
 
   const toggleFullscreen = () => {
@@ -480,10 +479,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             </div>
           )}
 
-          <div className={styles.playerFrame}>
+          <div className={styles.playerFrame} inert={!hasRevealed} aria-hidden={!hasRevealed}>
             <video
               ref={videoRef}
-              src={remoteSourceOnly ? undefined : src}
+              src={!hasRevealed || remoteSourceOnly ? undefined : src}
               className={styles.video}
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={() => setDuration(videoRef.current?.duration || 0)}

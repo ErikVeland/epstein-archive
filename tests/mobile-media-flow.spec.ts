@@ -14,6 +14,9 @@ const fixtureRecords = Array.from({ length: 25 }, (_, index) => ({
   albumId: 7,
   isSensitive: index === 0,
   metadata: {
+    ...(index === 0
+      ? { reviewVerdict: 'misleading_context', provenance: { status: 'misleading_context' } }
+      : {}),
     review_summary: ['Synthetic fixture used to check reading order and source links.'],
     fact_check_sources: fixtureSources,
   },
@@ -24,12 +27,17 @@ const fixtureRecords = Array.from({ length: 25 }, (_, index) => ({
 }));
 
 test.describe('Mobile media document flow', () => {
-  test.beforeEach(async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Mobile layout regression');
+  test.beforeEach(async ({ page }) => {
+    // Never let the synthetic fixtures fetch live archive material or external resources.
+    const fixtureOrigin = new URL(process.env.PW_BASE_URL || 'http://127.0.0.1:4173').origin;
+    await page.route('**/*', (route) =>
+      new URL(route.request().url()).origin === fixtureOrigin ? route.continue() : route.abort(),
+    );
     await mockHealthyApi(page);
     await page.addInitScript(() => {
       localStorage.setItem('firstRunOnboardingCompleted', 'true');
-      localStorage.removeItem('epstein-archive-show-sensitive');
+      localStorage.setItem('epstein-archive-show-sensitive', 'false');
+      sessionStorage.setItem('epstein-archive-show-sensitive', 'true');
     });
     await page.route('**/api/media/images**', async (route) => {
       const url = new URL(route.request().url());
@@ -39,6 +47,15 @@ test.describe('Mobile media document flow', () => {
           body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#64748b"/></svg>',
         });
       }
+      const exact = /^\/api\/media\/images\/(\d+)$/.exec(url.pathname);
+      if (exact)
+        return route.fulfill({
+          json: {
+            ...fixtureRecords[Number(exact[1]) - 1],
+            fileType: 'image/png',
+            filePath: 'data/media/images/fixtures/blue-square.png',
+          },
+        });
       if (url.pathname !== '/api/media/images') return route.fulfill({ json: [] });
       const pageNumber = Number(url.searchParams.get('page') || 1);
       const limit = Number(url.searchParams.get('limit') || 24);
@@ -53,9 +70,59 @@ test.describe('Mobile media document flow', () => {
     await page.route('**/api/media/tags', (route) => route.fulfill({ json: [] }));
   });
 
+  test('global consent reveals a synthetic image in feed and viewer; revocation reapplies barrier', async ({
+    page,
+    isMobile,
+  }) => {
+    const revealName = 'Click to reveal sensitive content';
+    await page.goto('/media/confirmed-fake');
+    const barrier = page.getByRole('button', { name: revealName }).first();
+    await expect(barrier).toBeVisible();
+
+    // A local, keyboard-activated reveal must never change the global preference.
+    await barrier.focus();
+    await barrier.press('Enter');
+    await expect(page.getByRole('button', { name: revealName })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('epstein-archive-show-sensitive'))).toBe(
+      'false',
+    );
+
+    // Simulate a real cross-tab preference update using the existing storage event.
+    const setGlobal = (show: boolean) =>
+      page.evaluate((value) => {
+        const key = 'epstein-archive-show-sensitive';
+        localStorage.setItem(key, String(value));
+        window.dispatchEvent(
+          new StorageEvent('storage', {
+            key,
+            newValue: String(value),
+            storageArea: localStorage,
+          }),
+        );
+      }, show);
+    await setGlobal(true);
+    if (isMobile) {
+      await page
+        .getByRole('button', { name: 'Open details: Review fixture 1', exact: true })
+        .click();
+    } else {
+      await page.getByRole('img', { name: 'Review fixture 1', exact: true }).click();
+    }
+    const viewer = page.getByRole('dialog', { name: 'Image details' });
+    await expect(viewer).toBeVisible();
+    await expect(viewer.getByText('Real image · Incorrect text', { exact: true })).toBeVisible();
+    await expect(viewer.getByRole('button', { name: revealName })).toHaveCount(0);
+    await setGlobal(false);
+    await expect(viewer.getByRole('button', { name: revealName })).toBeVisible();
+    await viewer.getByRole('button', { name: 'Close viewer' }).click();
+    await expect(page.getByRole('button', { name: revealName }).first()).toBeVisible();
+  });
+
   test('review feed grows the document, preserves sensitive reveal and clickable sources', async ({
     page,
+    isMobile,
   }) => {
+    test.skip(!isMobile, 'Mobile layout regression');
     await page.goto('/media/confirmed-fake');
     const feed = page.getByLabel('Review records');
     await expect(
@@ -97,7 +164,9 @@ test.describe('Mobile media document flow', () => {
 
   test('mobile detail is one scrolling sheet, with context and sources in the same flow', async ({
     page,
+    isMobile,
   }) => {
+    test.skip(!isMobile, 'Mobile layout regression');
     await page.goto('/media/confirmed-fake?photoId=1');
     const entry = page.locator('#review-entry-1');
     await expect(entry).toBeVisible();

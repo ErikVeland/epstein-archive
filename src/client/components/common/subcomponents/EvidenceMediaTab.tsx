@@ -2,6 +2,7 @@ import { getDojNativeSourceUrl } from '@shared/utils/dojNativeSource';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Icon from '@client/components/common/Icon';
+import { SensitiveContent } from '@client/components/common/SensitiveContent';
 import {
   formatMetaDate,
   isVisualMediaItem,
@@ -185,17 +186,6 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
             return (
               <article key={i} className={s.card}>
                 <div className={s.mediaWrapper}>
-                  {/* Background Blur Layer (Liquid Glass aesthetic) */}
-                  {photo.metadata?.isSensitive && (
-                    <div className={s.blurLayer}>
-                      <img
-                        src={photo.url || photo.thumbnailUrl || photo.fullUrl}
-                        alt=""
-                        className={s.blurImage}
-                      />
-                    </div>
-                  )}
-
                   {brokenMediaIds[id] || !canRenderImagePreview ? (
                     <div className={s.mediaPlaceholder}>
                       <div className={s.placeholderContent}>
@@ -210,11 +200,15 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className={s.imageContainer}>
+                    <SensitiveContent
+                      className={s.imageContainer}
+                      isSensitive={Boolean(photo.isSensitive || photo.metadata?.isSensitive)}
+                      resetKey={id}
+                    >
                       <img
                         src={previewSrc}
                         alt={title}
-                        className={cn(s.image, photo.metadata?.isSensitive && s.imageBlurred)}
+                        className={s.image}
                         onError={(event) => {
                           const fallbackUrl =
                             photo.fullUrl || photo.filePath || `/api/media/images/${id}/file`;
@@ -228,21 +222,6 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                         }}
                       />
 
-                      {/* Sensitive Content Overlay */}
-                      {photo.metadata?.isSensitive && (
-                        <div className={s.sensitiveOverlay}>
-                          <div className={s.sensitiveIndicator}>
-                            <div className={s.sensitiveIconBadge}>
-                              <Icon name="ShieldAlert" size="lg" />
-                            </div>
-                            <div className={s.sensitiveTextGroup}>
-                              <span className={s.sensitiveTitle}>Sensitive Content</span>
-                              <span className={s.sensitiveAction}>Click to reveal</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
                       {/* Category Icon Badge */}
                       <div className={s.categoryBadge}>
                         {category === 'videos' ? (
@@ -251,7 +230,7 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                           <Icon name="Image" size="xs" />
                         )}
                       </div>
-                    </div>
+                    </SensitiveContent>
                   )}
                 </div>
                 <div className={s.cardBody}>
@@ -354,7 +333,9 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                 title={finalSelectedItem.title || finalSelectedItem.filename || 'Audio Recording'}
                 transcript={finalSelectedItem.metadata?.transcript}
                 chapters={finalSelectedItem.metadata?.chapters}
-                isSensitive={finalSelectedItem.metadata?.isSensitive}
+                isSensitive={Boolean(
+                  finalSelectedItem.isSensitive || finalSelectedItem.metadata?.isSensitive,
+                )}
                 onClose={() => setSelectedItemId(null)}
                 albumImages={finalSelectedAudioImages}
                 autoPlay
@@ -371,7 +352,9 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                 title={finalSelectedItem.title || finalSelectedItem.filename || 'Video Evidence'}
                 transcript={finalSelectedItem.metadata?.transcript}
                 chapters={finalSelectedItem.metadata?.chapters}
-                isSensitive={finalSelectedItem.metadata?.isSensitive}
+                isSensitive={Boolean(
+                  finalSelectedItem.isSensitive || finalSelectedItem.metadata?.isSensitive,
+                )}
                 onClose={() => setSelectedItemId(null)}
                 autoPlay
               />
@@ -389,7 +372,13 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                     <Icon name="X" size="md" />
                   </Button>
                 </div>
-                <div className={s.imageViewerMain}>
+                <SensitiveContent
+                  className={s.imageViewerMain}
+                  isSensitive={Boolean(
+                    finalSelectedItem.isSensitive || finalSelectedItem.metadata?.isSensitive,
+                  )}
+                  resetKey={String(finalSelectedItem.id)}
+                >
                   <img
                     src={
                       finalSelectedItem.fullUrl ||
@@ -399,7 +388,7 @@ export const EvidenceMediaTab: React.FC<EvidenceMediaTabProps> = ({
                     alt={finalSelectedItem.title}
                     className={s.fullImage}
                   />
-                </div>
+                </SensitiveContent>
               </div>
             )}
           </div>

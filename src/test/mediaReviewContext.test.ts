@@ -38,6 +38,15 @@ describe('media review source context', () => {
     expect(result.unresolved).toBe(false);
   });
 
+  it('distinguishes an authentic image with misleading context from fabricated imagery', () => {
+    const result = buildMediaReviewContext('Benign fixture.', {
+      provenance: { status: 'misleading_context' },
+      reviewVerdict: 'misleading_context',
+    });
+    expect(result.misleadingContext).toBe(true);
+    expect(result.unresolved).toBe(false);
+  });
+
   it('keeps unresolved provenance distinct and removes legacy URL walls', () => {
     const result = buildMediaReviewContext(
       'The creator and origin are not established. Sources: https://example.com/check',

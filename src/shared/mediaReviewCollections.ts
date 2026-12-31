@@ -3,7 +3,7 @@ export const MEDIA_REVIEW_COLLECTIONS = {
     name: 'Confirmed Fake',
     title: 'Confirmed Fake: Epstein Files image debunking',
     description:
-      'Images catalogued as fake or manipulated, retained for debunking. Not authentic archive evidence.',
+      'Fabricated, manipulated or miscaptioned images retained for debunking. They are not evidence of the claims being reviewed.',
   },
   'unconfirmed-claims': {
     name: 'Unconfirmed Claims',

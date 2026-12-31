@@ -601,14 +601,22 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
                   {sourceCollection ? (
                     <Badge
                       tone={reviewCollection ? 'warning' : 'accent'}
-                      label={sourceCollection}
+                      label={
+                        reviewContext?.misleadingContext
+                          ? 'Real image · Incorrect text'
+                          : sourceCollection
+                      }
                       title="Current collection"
                     />
                   ) : null}
                   {reviewCollection ? (
                     <Badge
                       tone="warning"
-                      label="Not authenticated evidence"
+                      label={
+                        reviewContext?.misleadingContext
+                          ? 'Misleading context'
+                          : 'Not authenticated evidence'
+                      }
                       title="Retained for review or debunking"
                     />
                   ) : null}

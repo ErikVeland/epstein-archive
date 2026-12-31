@@ -81,6 +81,7 @@ export interface EntityPhoto {
   filePath?: string;
   thumbnailPath?: string;
   dateTaken?: string;
+  isSensitive?: boolean;
   metadata?: {
     isSensitive?: boolean;
     [key: string]: unknown;

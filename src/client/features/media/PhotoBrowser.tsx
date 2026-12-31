@@ -37,7 +37,6 @@ import {
 } from '@client/hooks/usePhotoBrowserData';
 import { AlbumSidebar } from '@client/components/shared/AlbumSidebar';
 import { MobileAlbumDropdown } from '@client/components/shared/MobileAlbumDropdown';
-import { SEO } from '@client/components/common/SEO';
 import { EmptyCorpus } from '@client/components/common/EmptyCorpus';
 import { useIsMobile } from '@client/hooks/useIsMobile';
 import { buildMediaReviewContext } from '@shared/mediaReviewContext';
@@ -181,7 +180,11 @@ const GridCell = React.memo(
             </Surface>
           )}
 
-          <SensitiveContent isSensitive={img.isSensitive} className={styles.mediaSurface}>
+          <SensitiveContent
+            isSensitive={img.isSensitive}
+            resetKey={img.id}
+            className={styles.mediaSurface}
+          >
             <MediaThumbnail image={img} className={styles.gridImage} eager={index < 12} />
           </SensitiveContent>
 
@@ -234,7 +237,11 @@ const ListRow = React.memo(({ index, style, data }: ListChildComponentProps<Item
           )}
 
           <Box className={styles.listThumb}>
-            <SensitiveContent isSensitive={img.isSensitive} className={styles.mediaSurface}>
+            <SensitiveContent
+              isSensitive={img.isSensitive}
+              resetKey={img.id}
+              className={styles.mediaSurface}
+            >
               <MediaThumbnail
                 image={img}
                 className={styles.listThumbImage}
@@ -622,12 +629,6 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
 
   return (
     <>
-      {!reviewCollection && (
-        <SEO
-          title={currentAlbum ? `${currentAlbum.name} — Images` : 'Images'}
-          description="Forensic photo evidence from the Epstein files."
-        />
-      )}
       <Surface variant="glass-container" className={styles.browser}>
         {/* Header */}
         <Surface variant="glass" className={styles.header}>
@@ -825,7 +826,7 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
                     </LqText>
                     <LqText variant="xxs">
                       {reviewCollection === 'confirmed-fake'
-                        ? 'These images are catalogued as fake or manipulated. They are not authentic evidence. Consult the context and sources for each record.'
+                        ? 'These records contain fabricated, manipulated or miscaptioned images. They are not evidence of the claims being reviewed. Consult the context and sources for each record.'
                         : 'These images have unverified claims. Their inclusion does not establish authenticity or implicate the people depicted.'}
                     </LqText>
                   </Stack>
@@ -917,9 +918,11 @@ export const PhotoBrowser: React.FC<PhotoBrowserProps> = React.memo(({ onImageCl
                           <>
                             <h2 className={styles.entryTitle}>{image.title || image.filename}</h2>
                             <p className={styles.entryVerdict}>
-                              {reviewCollection === 'confirmed-fake'
-                                ? 'Confirmed fake · Not authentic evidence'
-                                : 'Unconfirmed claim · Not authenticated evidence'}
+                              {context?.misleadingContext
+                                ? 'Real image · Incorrect text'
+                                : reviewCollection === 'confirmed-fake'
+                                  ? 'Confirmed fake · Not authentic evidence'
+                                  : 'Unconfirmed claim · Not authenticated evidence'}
                             </p>
                           </>
                         )}

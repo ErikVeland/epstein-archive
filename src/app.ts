@@ -1,3 +1,4 @@
+import { buildPhotoShareMetadata } from './shared/mediaPhotoShare.js';
 import { entityShareDetails } from './shared/entityShare.js';
 import {
   MEDIA_REVIEW_COLLECTIONS,
@@ -899,68 +900,61 @@ export class App {
   private async tryServeMediaShareMeta(req: Request, res: Response): Promise<boolean> {
     try {
       if (!req.path.startsWith('/media')) return false;
-      const itemId = String(req.query.id || req.query.photoId || '').trim();
+      const pathLower = req.path.toLowerCase();
+      const isPhoto = !pathLower.includes('/audio') && !pathLower.includes('/video');
+      const itemId = String(
+        isPhoto ? req.query.photoId || req.query.id || '' : req.query.id || '',
+      ).trim();
       const albumId = String(req.query.albumId || '').trim();
       const reviewCollection = reviewCollectionForPath(req.path);
       if (!itemId && !albumId && !reviewCollection) return false;
 
       const baseUrl = `${req.protocol}://${req.get('host')}`;
       const canonical = `${baseUrl}${req.originalUrl}`;
-      const pathLower = req.path.toLowerCase();
-
       let title = 'Epstein Media Archive';
       let description = 'Shared media from the Epstein Files archive.';
       let image = `${baseUrl}/epstein-files.jpg`;
       let imageAlt = 'Epstein Files media preview';
+      let imageType = 'image/jpeg';
 
       if (reviewCollection) {
-        if (itemId && /^[1-9][0-9]{0,15}$/.test(itemId)) {
-          const target = await mediaRepository.resolveReviewLinkTarget(itemId);
-          if (target && (target.collection !== reviewCollection || target.id !== itemId)) {
-            res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
-            res.redirect(
-              302,
-              `/media/${target.collection}?photoId=${encodeURIComponent(target.id)}`,
-            );
-            return true;
-          }
-        }
         const review = MEDIA_REVIEW_COLLECTIONS[reviewCollection];
         title = review.title;
         description = review.description;
         imageAlt = 'Epstein Files archive';
-      } else if (itemId) {
+      }
+
+      if (itemId && /^[1-9][0-9]{0,15}$/.test(itemId) && Number.isSafeInteger(Number(itemId))) {
         const numericId = Number(itemId);
-        if (!Number.isNaN(numericId) && numericId > 0) {
+        const target = isPhoto ? await mediaRepository.resolveReviewLinkTarget(itemId) : null;
+        if (target && (target.collection !== reviewCollection || target.id !== itemId)) {
+          res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+          res.redirect(302, `/media/${target.collection}?photoId=${encodeURIComponent(target.id)}`);
+          return true;
+        }
+        // Never treat an arbitrary non-review record as belonging to a review collection.
+        if (!reviewCollection || target) {
           const mediaItem = await mediaRepository.getMediaItemById(numericId);
-          if (mediaItem?.title) {
-            title = mediaItem.title;
-          } else if (pathLower.includes('/audio')) {
-            title = `Epstein Audio ${numericId}`;
-          } else if (pathLower.includes('/video')) {
-            title = `Epstein Video ${numericId}`;
-          } else {
-            title = `Epstein Photo ${numericId}`;
-          }
-
-          if (mediaItem?.description) {
-            description = mediaItem.description;
-          }
-
-          if (pathLower.includes('/audio')) {
-            image = `${baseUrl}/api/media/audio/${numericId}/thumbnail`;
-            imageAlt = `Audio thumbnail ${numericId}`;
-          } else if (pathLower.includes('/video')) {
-            image = `${baseUrl}/api/media/video/${numericId}/thumbnail`;
-            imageAlt = `Video thumbnail ${numericId}`;
-          } else {
-            image = `${baseUrl}/api/media/images/${numericId}/file`;
-            imageAlt = `Media image ${numericId}`;
+          if (mediaItem && isPhoto) {
+            ({ title, description, image, imageAlt, imageType } = buildPhotoShareMetadata(
+              baseUrl,
+              mediaItem,
+              reviewCollection,
+            ));
+          } else if (mediaItem) {
+            title =
+              mediaItem.title ||
+              `Epstein ${pathLower.includes('/audio') ? 'Audio' : 'Video'} ${numericId}`;
+            description = mediaItem.description || description;
+            if (!mediaItem.isSensitive && !mediaItem.metadata?.isSensitive) {
+              image = `${baseUrl}/api/media/${pathLower.includes('/audio') ? 'audio' : 'video'}/${numericId}/thumbnail`;
+              imageAlt = title;
+            }
           }
         }
-      } else if (albumId) {
+      } else if (albumId && !reviewCollection) {
         const numericAlbumId = Number(albumId);
-        if (!Number.isNaN(numericAlbumId) && numericAlbumId > 0) {
+        if (Number.isSafeInteger(numericAlbumId) && numericAlbumId > 0) {
           const { mediaItems } = await mediaRepository.getMediaItemsPaginated(1, 1, {
             albumId: numericAlbumId,
             fileType: 'image',
@@ -969,14 +963,18 @@ export class App {
           title = `Epstein Media Album ${numericAlbumId}`;
           description = `Shared media album ${numericAlbumId} from the Epstein Files archive.`;
           if (firstImage?.id) {
-            image = `${baseUrl}/api/media/images/${firstImage.id}/file`;
-            imageAlt = `Album ${numericAlbumId} preview`;
+            const reviewTarget = await mediaRepository.resolveReviewLinkTarget(
+              String(firstImage.id),
+            );
+            if (!reviewTarget) {
+              ({ image, imageAlt, imageType } = buildPhotoShareMetadata(baseUrl, firstImage));
+            }
           }
         }
       }
 
       let html = await this.loadIndexTemplate();
-      html = this.injectOgTags(html, { title, description, image, imageAlt, canonical });
+      html = this.injectOgTags(html, { title, description, image, imageAlt, canonical, imageType });
 
       res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
       res.setHeader('Pragma', 'no-cache');

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import Icon from '@client/components/common/Icon';
-import { useSensitiveSettings } from '@client/contexts/SensitiveSettingsContext';
+import { useSensitiveVisibility } from '@client/contexts/SensitiveSettingsContext';
 import { CloseButton } from '@client/components/common/CloseButton';
 
 import { Box, Button, Flex, Input, LqText, Stack, Surface, cn } from '@client/design-system/lib';
@@ -56,7 +56,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
-  const { showAllSensitive, setShowAllSensitive } = useSensitiveSettings();
+  const { isRevealed: hasRevealed, reveal } = useSensitiveVisibility(isSensitive, src);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -234,16 +234,21 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   };
 
   const togglePlay = () => {
-    if (!audioRef.current) return;
+    if (!hasRevealed || !audioRef.current) return;
     if (isPlaying) audioRef.current.pause();
     else audioRef.current.play();
     setIsPlaying(!isPlaying);
   };
 
-  const hasRevealed = !isSensitive || showAllSensitive;
+  useEffect(() => {
+    if (!hasRevealed) {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+    }
+  }, [hasRevealed]);
 
   const handleReveal = () => {
-    setShowAllSensitive(true);
+    reveal();
   };
 
   return (
@@ -278,7 +283,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         </Flex>
       )}
 
-      <Stack fullHeight gap="none">
+      <Stack fullHeight gap="none" inert={!hasRevealed} aria-hidden={!hasRevealed}>
         {/* Header */}
         <Surface variant="glass" className={styles.header}>
           <Flex justify="between" align="center" px="md" py="sm" fullWidth>
@@ -322,7 +327,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           <Stack grow p="xl" gap="xl" className={styles.playerColumn}>
             {/* Visualizer Area */}
             <Surface variant="glass-highlight" className={styles.visualizerArea}>
-              {coverImage && (
+              {hasRevealed && coverImage && (
                 <img
                   src={coverImage}
                   alt=""
@@ -544,10 +549,12 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       <audio
         ref={audioRef}
-        src={remoteSourceOnly ? undefined : src}
+        src={!hasRevealed || remoteSourceOnly ? undefined : src}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
         onEnded={() => setIsPlaying(false)}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         autoPlay={autoPlay && hasRevealed}
       />
     </Surface>

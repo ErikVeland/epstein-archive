@@ -102,7 +102,11 @@ export const DocumentAssetsTab: React.FC<Props> = ({ documentId, onImageClick })
             className={styles.card}
             onClick={() => onImageClick?.(asset)}
           >
-            <SensitiveContent isSensitive={asset.isSensitive} className={styles.mediaFrame}>
+            <SensitiveContent
+              isSensitive={asset.isSensitive}
+              resetKey={asset.id}
+              className={styles.mediaFrame}
+            >
               <LazyImage
                 src={`/api/media/images/${asset.id}/thumbnail`}
                 alt={asset.title || 'Extracted asset'}
