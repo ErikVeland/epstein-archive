@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useIsTouch } from '@client/hooks/useIsTouch';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   useBackLinkState,
   useReliableBackNavigation,
@@ -29,11 +29,13 @@ import { Grid } from '@client/design-system/components/layout/Grid';
 import { LqText } from '@client/design-system/components/typography/Text';
 import { MobileStackHeader } from '@client/components/layout/MobileStackHeader';
 import { downloadOriginalDocument } from '@client/utils/documentDownload';
+import type { ReviewedPublisherSource } from '@shared/reviewedPublisherSource';
 import styles from './EvidenceDetail.module.css';
 
 import { Button, HIGSettingsGroup, HIGSettingsRow, HIGStackRow } from '@client/design-system/lib';
 
 interface Evidence {
+  reviewedSource?: ReviewedPublisherSource;
   id: number;
   evidenceType: string;
   title: string;
@@ -218,6 +220,10 @@ export function EvidenceDetail() {
         </Box>
       </Flex>
     );
+  }
+
+  if (evidence.reviewedSource) {
+    return <Navigate replace to={`/documents/${encodeURIComponent(String(evidence.id))}`} />;
   }
 
   return (

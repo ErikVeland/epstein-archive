@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.27 - 2027-01-02 - Canonical publisher evidence routes
+
+### Fixes
+
+- Apply the same immutable original and reading-copy provenance to the legacy evidence API; direct reviewed-edition links to the canonical document reader. No document or source data changes.
+
 ## 22.10.26 - 2027-01-02 - Original publisher evidence
 
 ### Fixes
