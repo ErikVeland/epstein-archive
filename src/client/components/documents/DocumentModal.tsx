@@ -42,7 +42,10 @@ import {
 } from '@client/utils/documentDownload';
 
 import { Button, NativeSelect, cn } from '@client/design-system/lib';
-import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
+import {
+  reviewedPublisherSource,
+  type ReviewedPublisherSource,
+} from '@shared/reviewedPublisherSource';
 
 export interface DocEntityRecord {
   id?: string | number;
@@ -57,6 +60,7 @@ export interface DocEntityRecord {
 }
 
 export interface DocRecord {
+  reviewedSource?: ReviewedPublisherSource;
   id: string | number;
   title?: string;
   fileName?: string;
@@ -654,7 +658,8 @@ export const DocumentModal: React.FC<Props> = ({
     );
   }
 
-  const sourceReview = reviewedPublisherSource(doc.metadata, id, doc.sourceHash);
+  const sourceReview =
+    doc.reviewedSource ?? reviewedPublisherSource(doc.metadata, id, doc.sourceHash);
   const getOriginalDocumentUrl = (): string | null => {
     const targetDocumentId = addressedPassage?.documentId || id;
 

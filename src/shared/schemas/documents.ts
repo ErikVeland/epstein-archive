@@ -4,6 +4,7 @@ import { provenanceSchema } from './provenance';
 const reviewedSourceSchema = z.object({
   publicationUrl: z.string().nullable(),
   originalUrl: z.string().nullable(),
+  alternateOriginalUrl: z.string().optional(),
   originalSha256: z.string().nullable(),
   readingCopyUrl: z.string(),
   readingCopySha256: z.string().nullable(),

@@ -11,12 +11,16 @@ import { Surface } from '@client/design-system/components/surfaces/Surface';
 import { Box } from '@client/design-system/components/layout/Box';
 
 import { Button, SearchField } from '@client/design-system/lib';
-import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
+import {
+  reviewedPublisherSource,
+  type ReviewedPublisherSource,
+} from '@shared/reviewedPublisherSource';
 
 interface DocumentHeaderProps {
   doc: {
     id?: string | number;
     metadata?: Record<string, unknown>;
+    reviewedSource?: ReviewedPublisherSource;
     title?: string | null;
     fileName?: string | null;
     evidenceType?: string | null;
@@ -49,7 +53,8 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
   pinnedEvidence = false,
   onClose,
 }) => {
-  const source = reviewedPublisherSource(doc.metadata, doc.id ?? '', doc.sourceHash);
+  const source =
+    doc.reviewedSource ?? reviewedPublisherSource(doc.metadata, doc.id ?? '', doc.sourceHash);
   const downloadLabel = pinnedEvidence
     ? 'Download pinned evidence asset'
     : source
@@ -120,6 +125,13 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
                   Archive reading copy SHA-256:{' '}
                   <code>{source.readingCopySha256 ?? 'Not verified'}</code>
                 </div>
+                {source.alternateOriginalUrl && (
+                  <div>
+                    <a href={source.alternateOriginalUrl} target="_blank" rel="noopener noreferrer">
+                      Legislative archive copy of the original
+                    </a>
+                  </div>
+                )}
                 <div>
                   The original opens at the publisher. The archive PDF and text are a separate
                   reading copy{source.abridged ? ' (abridged)' : ''}.

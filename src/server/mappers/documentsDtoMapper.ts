@@ -56,7 +56,9 @@ const mappedTitle = (doc: Record<string, unknown>): string =>
 
 export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentListItemDto => ({
   ...mapProvenanceFieldsDto(doc),
-  ...(sourceReview(doc) ? { reviewedSource: sourceReview(doc)! } : {}),
+  ...(sourceReview(doc)
+    ? { reviewedSource: sourceReview(doc)!, sourceHash: sourceReview(doc)!.originalSha256 }
+    : {}),
   id: String(doc.id || ''),
   fileName: String(doc.fileName || ''),
   title: mappedTitle(doc),
@@ -191,7 +193,9 @@ function mapPublishedEntityLinks(doc: Record<string, unknown>): PublicDocumentEn
 
 export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDetailDto => ({
   ...mapProvenanceFieldsDto(doc),
-  ...(sourceReview(doc) ? { reviewedSource: sourceReview(doc)! } : {}),
+  ...(sourceReview(doc)
+    ? { reviewedSource: sourceReview(doc)!, sourceHash: sourceReview(doc)!.originalSha256 }
+    : {}),
   entities: mapPublishedEntityLinks(doc),
   entityLinksStatus:
     mapPublishedEntityLinks(doc).length ||

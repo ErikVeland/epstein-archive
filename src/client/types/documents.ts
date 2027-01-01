@@ -1,3 +1,5 @@
+import type { ReviewedPublisherSource } from '@shared/reviewedPublisherSource';
+
 export interface ForensicSignal {
   id: string;
   type: string;
@@ -43,6 +45,7 @@ export interface Document {
   collectionId?: string;
   sourceDocumentId?: number | null;
   sourceHash?: string | null;
+  reviewedSource?: ReviewedPublisherSource;
   extractionMethod?: 'ocr' | 'manual' | 'structured' | 'agentic' | null;
   confidence?: number | null;
   reviewState?: 'unreviewed' | 'accepted' | 'rejected' | 'deferred' | 'insufficient_evidence';

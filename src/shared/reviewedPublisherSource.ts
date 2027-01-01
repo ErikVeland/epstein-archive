@@ -2,6 +2,7 @@
 export interface ReviewedPublisherSource {
   publicationUrl: string | null;
   originalUrl: string | null;
+  alternateOriginalUrl?: string;
   originalSha256: string | null;
   readingCopyUrl: string;
   readingCopySha256: string | null;
@@ -9,7 +10,8 @@ export interface ReviewedPublisherSource {
 }
 
 const ZORRO_PUBLISHER_SHA = 'dc09c11c04140a7888626971cabc797fa6ededef98b92f7fdb62b5254b3815e8';
-const ZORRO_PUBLISHER_PDF =
+const ZORRO_PUBLISHER_PDF = 'https://www.nmtruthcommission.com/s/HR1_Final-Report_COMPLETE_v51.pdf';
+const ZORRO_LEGISLATIVE_PDF =
   'https://www.nmlegis.gov/Committee/HISC/HR1_Final%20Report_COMPLETE_v5.1.pdf';
 
 export function isReviewedPublisherCopy(metadata: Record<string, unknown> | null | undefined) {
@@ -60,9 +62,11 @@ export function reviewedPublisherSource(
   const publicationUrl = officialUrl(metadata.source_original_url);
   // Zorro predates publisher_binary_url. The publisher's exact verified original
   // is pinned by its SHA-256, not by an editable title or an inferred URL.
+  const isZorro =
+    originalSha256 === ZORRO_PUBLISHER_SHA &&
+    metadata.archive_record_kind === 'official_report_privacy_screened_reading_copy';
   const originalUrl = originalSha256
-    ? originalSha256 === ZORRO_PUBLISHER_SHA &&
-      metadata.archive_record_kind === 'official_report_privacy_screened_reading_copy'
+    ? isZorro
       ? ZORRO_PUBLISHER_PDF
       : officialUrl(metadata.publisher_binary_url)
     : null;
@@ -76,6 +80,7 @@ export function reviewedPublisherSource(
   return {
     publicationUrl,
     originalUrl,
+    ...(isZorro ? { alternateOriginalUrl: ZORRO_LEGISLATIVE_PDF } : {}),
     originalSha256,
     readingCopyUrl: `/api/documents/${encodeURIComponent(String(documentId))}/file?variant=reading-copy`,
     readingCopySha256: derivativeHash && derivativeHash !== originalSha256 ? derivativeHash : null,

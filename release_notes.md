@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.28 - 2027-01-02 - Original publisher identity and access
+
+### Fixes
+
+- Use the byte-identical verified Commission PDF link for the Zorro original when its legislative archive blocks public access; retain the legislative source link.
+- Project the original publisher SHA-256 in the reviewed document sourceHash field and preserve the independent reading-copy SHA-256 and pinned evidence asset. No data changes.
+
 ## 22.10.27 - 2027-01-02 - Canonical publisher evidence routes
 
 ### Fixes

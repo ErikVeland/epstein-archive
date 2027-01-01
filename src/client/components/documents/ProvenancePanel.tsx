@@ -1,5 +1,8 @@
 import React from 'react';
-import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
+import {
+  reviewedPublisherSource,
+  type ReviewedPublisherSource,
+} from '@shared/reviewedPublisherSource';
 import { useQuery } from '@tanstack/react-query';
 import Icon from '@client/components/common/Icon';
 import { ProvenanceBadge } from '@client/components/common/ProvenanceBadge';
@@ -27,6 +30,7 @@ export interface ProvenanceDocument {
   dateModified?: string;
   confidenceBreakdown?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
+  reviewedSource?: ReviewedPublisherSource;
 }
 
 interface ProvenanceLineageResponse {
@@ -120,7 +124,8 @@ export const ProvenancePanel: React.FC<ProvenancePanelProps> = ({ document }) =>
   const metadata = document?.metadata || {};
   const confidence = readConfidence(document);
   const documentId = document?.id ? String(document.id) : null;
-  const sourceReview = reviewedPublisherSource(metadata, documentId ?? '');
+  const sourceReview =
+    document?.reviewedSource ?? reviewedPublisherSource(metadata, documentId ?? '');
 
   const { data: lineage, isLoading: isLoadingLineage } = useQuery<ProvenanceLineageResponse | null>(
     {

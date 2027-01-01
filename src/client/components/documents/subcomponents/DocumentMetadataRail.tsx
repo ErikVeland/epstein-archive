@@ -1,4 +1,7 @@
-import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
+import {
+  reviewedPublisherSource,
+  type ReviewedPublisherSource,
+} from '@shared/reviewedPublisherSource';
 import React from 'react';
 import Icon from '@client/components/common/Icon';
 import { AddToInvestigationButton } from '@client/components/common/AddToInvestigationButton';
@@ -21,6 +24,7 @@ interface DocRecord {
   ingestRunId?: string | null;
   ingest_run_id?: string | null;
   metadata?: Record<string, unknown>;
+  reviewedSource?: ReviewedPublisherSource;
   sourceDocumentId?: number | null;
   sourceHash?: string | null;
   extractionMethod?: ExtractionMethod | null;
@@ -77,7 +81,8 @@ export const DocumentMetadataRail: React.FC<DocumentMetadataRailProps> = ({
   relatedDocs = [],
   onNavigateToDoc,
 }) => {
-  const sourceReview = reviewedPublisherSource(doc.metadata, doc.id ?? id, doc.sourceHash);
+  const sourceReview =
+    doc.reviewedSource ?? reviewedPublisherSource(doc.metadata, doc.id ?? id, doc.sourceHash);
   const [expandedSummary, setExpandedSummary] = React.useState(true);
   const [expandedRelated, setExpandedRelated] = React.useState(false);
   return (

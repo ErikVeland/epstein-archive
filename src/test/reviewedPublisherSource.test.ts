@@ -28,6 +28,9 @@ describe('reviewed publisher source distinction', () => {
       source_original_url: 'https://www.nmtruthcommission.com/meetingsandarchives',
     };
     expect(reviewedPublisherSource(zorro, 1429932, copyHash)?.originalUrl).toBe(
+      'https://www.nmtruthcommission.com/s/HR1_Final-Report_COMPLETE_v51.pdf',
+    );
+    expect(reviewedPublisherSource(zorro, 1429932, copyHash)?.alternateOriginalUrl).toBe(
       'https://www.nmlegis.gov/Committee/HISC/HR1_Final%20Report_COMPLETE_v5.1.pdf',
     );
     expect(
@@ -68,10 +71,13 @@ describe('reviewed publisher source distinction', () => {
     expect(detail.fileUrl).toBe('/api/documents/42/file?variant=reading-copy');
     expect(detail.reviewedSource?.originalSha256).toBe(originalHash);
     expect(detail.reviewedSource?.readingCopySha256).toBe(copyHash);
+    expect(detail.sourceHash).toBe(originalHash);
+    expect(mapDocumentListItemDto(row).sourceHash).toBe(originalHash);
     expect(mapDocumentListItemDto(row).reviewedSource?.originalUrl).toBe(meta.publisher_binary_url);
     const regular = mapDocumentDetailDto({ ...row, metadata: {} });
     expect(regular.fileUrl).toBe('/legacy/file.pdf');
     expect(regular.originalFileUrl).toBe(meta.source_original_url);
     expect(regular.reviewedSource).toBeUndefined();
+    expect(regular.sourceHash).toBe(copyHash);
   });
 });

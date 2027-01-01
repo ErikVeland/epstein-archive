@@ -13,6 +13,7 @@ export const mapApiDocumentToDocument = (doc: Record<string, unknown>): Document
       : {};
   const redFlag = Number(doc.redFlagRating || 0);
   return {
+    reviewedSource: doc.reviewedSource as Document['reviewedSource'],
     id: String(doc.id != null ? doc.id : (doc.fileName ?? '')),
     title: str(doc.title || doc.fileName),
     filename: str(doc.fileName),

@@ -84,11 +84,13 @@ export const DocumentCard = React.forwardRef<HTMLElement, DocumentCardProps>(fun
   const iconElement = getRenderTypeIcon(document, { className: styles.iconGlyph });
   const isMobile = useIsMobile();
   const matchReasonLabel = getMatchReasonLabel(document.metadata?.matchReason);
-  const sourceReview = reviewedPublisherSource(
-    document.metadata as Record<string, unknown> | undefined,
-    document.id,
-    document.sourceHash,
-  );
+  const sourceReview =
+    document.reviewedSource ??
+    reviewedPublisherSource(
+      document.metadata as Record<string, unknown> | undefined,
+      document.id,
+      document.sourceHash,
+    );
 
   const handleMouseEnter = () => {
     if (onHoverStart && cardRef.current) {
