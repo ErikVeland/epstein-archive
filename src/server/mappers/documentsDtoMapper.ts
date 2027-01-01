@@ -6,6 +6,19 @@ import type {
 } from '@shared/dto/documents';
 import { mapProvenanceFieldsDto } from './provenanceDtoMapper.js';
 import { deriveDocumentTitle } from '../../shared/documentTitle.js';
+import {
+  hasReviewedPublisherDateMetadata,
+  readReviewedPublisherDate,
+} from '../../shared/reviewedPublisherDate.js';
+
+/** Reviewed publication dates are calendar strings; do not convert a PostgreSQL Date to a timezone-dependent day. */
+const mappedDocumentDate = (doc: Record<string, unknown>): string | null => {
+  if (hasReviewedPublisherDateMetadata(doc.metadata)) {
+    const publisherDate = readReviewedPublisherDate(doc.metadata);
+    return publisherDate?.precision === 'day' ? publisherDate.value : null;
+  }
+  return typeof doc.dateCreated === 'string' ? doc.dateCreated : null;
+};
 
 const mappedTitle = (doc: Record<string, unknown>): string =>
   deriveDocumentTitle({
@@ -38,7 +51,7 @@ export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentLi
   title: mappedTitle(doc),
   fileType: String(doc.fileType || 'unknown'),
   fileSize: Number(doc.fileSize || 0),
-  dateCreated: typeof doc.dateCreated === 'string' ? doc.dateCreated : null,
+  dateCreated: mappedDocumentDate(doc),
   evidenceType: String(doc.evidenceType || 'document'),
   metadata:
     typeof doc.metadata === 'object' && doc.metadata !== null
@@ -181,7 +194,7 @@ export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDeta
   filePath: typeof doc.filePath === 'string' ? doc.filePath : null,
   fileType: String(doc.fileType || doc.file_type || 'unknown'),
   fileSize: Number(doc.fileSize || doc.file_size || 0),
-  dateCreated: typeof doc.dateCreated === 'string' ? doc.dateCreated : null,
+  dateCreated: mappedDocumentDate(doc),
   title: mappedTitle(doc),
   content: String(doc.content || ''),
   contentRefined: typeof doc.contentRefined === 'string' ? doc.contentRefined : null,

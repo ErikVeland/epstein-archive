@@ -1,3 +1,5 @@
+import { readReviewedPublisherDate } from '@shared/reviewedPublisherDate';
+
 /** The file for a reviewed publisher edition is a screened derivative, not the original PDF. */
 export function reviewedPublisherEdition(metadata: Record<string, unknown> | null | undefined) {
   if (
@@ -63,14 +65,13 @@ export function reviewedPublisherEdition(metadata: Record<string, unknown> | nul
   };
 }
 
-/** Month-level publisher metadata must never be displayed as an invented day. */
-export function reviewedPublisherMonth(valueMetadata: object | null | undefined) {
+/** Label source calendar dates exactly, independent of the browser's timezone. */
+export function reviewedPublisherDateLabel(valueMetadata: object | null | undefined) {
   const metadata = valueMetadata as Record<string, unknown> | null | undefined;
-  if (!reviewedPublisherEdition(metadata) || metadata?.publisher_date_precision !== 'month')
-    return null;
-  const value = metadata.publisher_date;
-  if (typeof value !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return null;
-  const [year, month] = value.split('-');
+  if (!reviewedPublisherEdition(metadata)) return null;
+  const date = readReviewedPublisherDate(metadata);
+  if (!date) return null;
+  const [year, month, day] = date.value.split('-');
   const months = [
     'January',
     'February',
@@ -85,5 +86,13 @@ export function reviewedPublisherMonth(valueMetadata: object | null | undefined)
     'November',
     'December',
   ];
-  return `${months[Number(month) - 1]} ${year}`;
+  const label = `${months[Number(month) - 1]} ${year}`;
+  return date.precision === 'day' ? `${Number(day)} ${label}` : label;
+}
+
+/** Keep the existing month-only helper available for its existing contract. */
+export function reviewedPublisherMonth(valueMetadata: object | null | undefined) {
+  return readReviewedPublisherDate(valueMetadata)?.precision === 'month'
+    ? reviewedPublisherDateLabel(valueMetadata)
+    : null;
 }

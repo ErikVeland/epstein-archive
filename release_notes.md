@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.25 - 2027-01-01 - Reviewed publisher calendar dates
+
+### Fixes
+
+- Display verified publisher day dates in both document listings and the reading viewer without timezone shifts, retaining month-only precision and leaving unknown dates unknown.
+- Preserve historical document date behaviour and existing reviewed entity links.
+
 ## 22.10.24 - 2027-01-01 - Reviewed source coverage
 
 ### Improvements

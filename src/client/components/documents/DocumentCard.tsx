@@ -17,7 +17,7 @@ import {
   getSourceLabel,
   highlightSearchTerm,
 } from '@client/utils/documentUtils';
-import { reviewedPublisherMonth } from '@client/utils/reviewedPublisherEdition';
+import { reviewedPublisherDateLabel } from '@client/utils/reviewedPublisherEdition';
 import { useIsMobile } from '@client/hooks/useResponsive';
 import { useBackLinkState } from '@client/hooks/useReliableBackNavigation';
 import styles from './DocumentCard.module.css';
@@ -227,7 +227,7 @@ export const DocumentCard = React.forwardRef<HTMLElement, DocumentCardProps>(fun
           <Flex align="center" gap="xs" className={styles.metaPill}>
             <Icon name="Calendar" className={styles.metaIcon} />
             <LqText variant="xs" color="muted" weight="medium">
-              {reviewedPublisherMonth(document.metadata) ?? formatDate(document.dateCreated)}
+              {reviewedPublisherDateLabel(document.metadata) ?? formatDate(document.dateCreated)}
             </LqText>
           </Flex>
           <Flex align="center" gap="xs" className={styles.metaPill}>

@@ -7,7 +7,7 @@ import { useIsMobile } from '@client/hooks/useIsMobile';
 import { cn } from '@client/design-system/lib';
 import {
   reviewedPublisherEdition,
-  reviewedPublisherMonth,
+  reviewedPublisherDateLabel,
 } from '@client/utils/reviewedPublisherEdition';
 import { DocumentAnnotationSystem } from '../DocumentAnnotationSystem';
 import { PDFVariantViewer } from '../PDFVariantViewer';
@@ -407,8 +407,8 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
               ? ` · ${reviewedEdition.partial} partial (pages ${reviewedEdition.partialPages.join(', ')})`
               : ''}
             {reviewedEdition.withheld > 0 ? ` · ${reviewedEdition.withheld} wholly withheld` : ''}
-            {reviewedPublisherMonth(doc.metadata) &&
-              ` · Published ${reviewedPublisherMonth(doc.metadata)}`}
+            {reviewedPublisherDateLabel(doc.metadata) &&
+              ` · Published ${reviewedPublisherDateLabel(doc.metadata)}`}
             {reviewedEdition.source && (
               <>
                 {' '}
