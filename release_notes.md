@@ -2,6 +2,8 @@
 
 ## 22.10.23 - 2027-01-01 - Reviewed source coverage
 
+### Improvements
+
 - Reviewed publisher editions distinguish partial searchable source pages from wholly withheld positions; preserve original page numbering and official publication links.
 - Month-only publisher dates display month and year, without inventing a publication day.
 - Revision-bound public entity review also validates partial-page coverage when provided, retaining compatibility with earlier reviewed records.
