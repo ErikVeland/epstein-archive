@@ -14,7 +14,7 @@ WITH review_events AS MATERIALIZED (
   JOIN ingest_runs ir ON ir.id=p.metadata_json->>'ingest_run_id'
   JOIN file_assets fa ON fa.id=p.output_asset_id
   JOIN document_assets da ON da.document_id=d.id AND da.asset_id=fa.id AND da.role='primary'
-  WHERE (SELECT count(*) FROM current_review)=1 AND d.is_sensitive=true
+  WHERE (SELECT count(*) FROM current_review)=1 AND d.is_sensitive=true AND COALESCE(d.is_hidden,0)=0
     AND NOT EXISTS (SELECT 1 FROM document_provenance_events revoke WHERE revoke.document_id=d.id
                     AND revoke.event_type='reviewed_public_entity_projection_revoked_v1' AND revoke.file_sha256=p.file_sha256 AND revoke.text_sha256=p.text_sha256)
     AND p.file_sha256 ~ '^[0-9a-f]{64}$' AND p.text_sha256 ~ '^[0-9a-f]{64}$'

@@ -1,5 +1,13 @@
 # Release Notes
 
+## 22.10.22 - 2027-01-01 - Reviewed publisher editions
+
+### Improvements
+
+- Bind explicitly reviewed public entity links to the exact publisher source, derivative asset, searchable text and retained page revisions; stale, revoked or unreviewed links stay hidden.
+- Identify privacy-screened PDFs, exact retained and withheld source-page coverage, and the official publication link in the document viewer.
+- Prepare source-linked, separately labelled screened editions of the Maxwell appellate disposition, DOJ Office of Professional Responsibility public summary and Bondi-to-Patel letter. Existing archival records and original source materials remain unchanged.
+
 ## 22.10.21 - 2027-01-01 - Reviewed entity link contract
 
 ### Fixes
