@@ -1,5 +1,14 @@
 # Release Notes
 
+## 22.10.20 - 2027-01-01 - Structured document reading
+
+### Improvements
+
+- Reflow text from PDF and OCR documents into coherent paragraphs, preserving source text and annotation offsets.
+- Render recognised section headings, page references, lists, aligned tables and contents entries with safe links.
+- Add a document-specific Entities tab with links to indexed entities, preserving their existing relationship provenance.
+- Preserve Raw OCR, existing redactions, source provenance and search indexes. Apply the reading format to all existing document records without destructive reprocessing.
+
 ## 22.10.19 - 2026-12-31 - Media preferences and share previews
 
 ### Fixes

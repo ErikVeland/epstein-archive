@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '@client/components/common/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@client/services/apiClient';
@@ -81,10 +81,16 @@ interface Props {
   initialDoc?: DocRecord;
 }
 
-type ViewerTab = 'viewer' | 'provenance' | 'assets' | 'claims';
+type ViewerTab = 'viewer' | 'provenance' | 'assets' | 'claims' | 'entities';
 type TextSubview = 'clean' | 'ocr' | 'diff';
 
-const VALID_VIEWER_TABS = new Set<ViewerTab>(['viewer', 'provenance', 'assets', 'claims']);
+const VALID_VIEWER_TABS = new Set<ViewerTab>([
+  'viewer',
+  'provenance',
+  'assets',
+  'claims',
+  'entities',
+]);
 const VALID_TEXT_SUBVIEWS = new Set<TextSubview>(['clean', 'ocr', 'diff']);
 const SHA256_PATTERN = /^[a-f0-9]{64}$/i;
 
@@ -125,6 +131,7 @@ const BASE_VIEWER_TABS: Array<{
   count?: number;
 }> = [
   { key: 'viewer', label: 'Document Viewer' },
+  { key: 'entities', label: 'Entities' },
   { key: 'claims', label: 'AI Claims' },
   { key: 'assets', label: 'Recovered Assets' },
   { key: 'provenance', label: 'Provenance' },
@@ -539,17 +546,19 @@ export const DocumentModal: React.FC<Props> = ({
   const entities = useMemo(() => {
     const fromDoc = Array.isArray(doc?.entities) ? doc.entities : [];
     const fromMentioned = Array.isArray(doc?.mentionedEntities) ? doc.mentionedEntities : [];
-    const byName = new Map<string, DocEntityRecord>();
+    const byIdentity = new Map<string, DocEntityRecord>();
 
     [...fromDoc, ...fromMentioned].forEach((entity: DocEntityRecord) => {
       const name = String(entity?.fullName || entity?.name || '').trim();
       if (!name) return;
-      if (!byName.has(name.toLowerCase())) {
-        byName.set(name.toLowerCase(), { ...entity, name });
-      }
+      const identity =
+        entity.id != null
+          ? `id:${entity.id}`
+          : `name:${name.toLowerCase()}:${entity.entityType || entity.type || ''}`;
+      if (!byIdentity.has(identity)) byIdentity.set(identity, { ...entity, name });
     });
 
-    return Array.from(byName.values());
+    return Array.from(byIdentity.values());
   }, [doc]);
 
   const groupedEntities = useMemo(() => {
@@ -760,6 +769,45 @@ export const DocumentModal: React.FC<Props> = ({
                   setViewMode={setViewMode}
                 />
               );
+            case 'entities':
+              return (
+                <section className={styles.documentEntities}>
+                  <h2>Entities in this document ({entities.length})</h2>
+                  <LqText variant="small" color="muted">
+                    Indexed mentions identify entities associated with this document, not findings
+                    of wrongdoing.
+                  </LqText>
+                  {entities.length === 0 ? (
+                    <p>No indexed entities for this document.</p>
+                  ) : (
+                    groupedEntities.map(([group, items]) => (
+                      <section key={group}>
+                        <h3>
+                          {group} ({items.length})
+                        </h3>
+                        <ul>
+                          {items.map((entity, index) => (
+                            <li key={`${entity.id ?? entity.name}-${index}`}>
+                              {/^\d+$/.test(String(entity.id ?? '')) ? (
+                                <Link to={`/entity/${encodeURIComponent(String(entity.id))}`}>
+                                  {entity.name}
+                                </Link>
+                              ) : (
+                                <span>{entity.name}</span>
+                              )}
+                              {typeof entity.mentions === 'number' && (
+                                <span className={styles.documentEntityMentions}>
+                                  {entity.mentions} mention{entity.mentions === 1 ? '' : 's'}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))
+                  )}
+                </section>
+              );
             case 'provenance':
               return <ProvenancePanel document={doc as ProvenanceDocument} />;
             case 'assets':
@@ -865,14 +913,12 @@ export const DocumentModal: React.FC<Props> = ({
             <Button
               unstyled
               onClick={() => {
-                setActiveRailSection('entities');
-                setRightPaneCollapsed(false);
+                setActiveTab('entities');
+                setRightPaneCollapsed(true);
               }}
               className={cn(
                 styles.bottomBarItem,
-                !rightPaneCollapsed &&
-                  activeRailSection === 'entities' &&
-                  styles.bottomBarItemActive,
+                activeTab === 'entities' && styles.bottomBarItemActive,
               )}
               aria-label="Open document entities"
             >
@@ -1075,8 +1121,8 @@ export const DocumentModal: React.FC<Props> = ({
                     unstyled
                     type="button"
                     onClick={() => {
-                      setActiveRailSection('entities');
-                      setRightPaneCollapsed(false);
+                      setActiveTab('entities');
+                      setRightPaneCollapsed(true);
                     }}
                     className={styles.railIcon}
                     aria-label="Live entities"

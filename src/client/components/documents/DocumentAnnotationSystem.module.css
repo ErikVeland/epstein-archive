@@ -316,3 +316,82 @@
   white-space: pre-wrap;
   font-family: monospace;
 }
+
+/* Keep exact source characters in the DOM for annotation offsets. Only visually
+   collapse PDF wrapping in paragraphs; line-sensitive evidence stays pre-wrapped. */
+.readingBlock[data-kind='heading'] {
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+  white-space: pre-wrap;
+}
+
+.readingBlock[data-kind='page'] {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.readingBlock[data-kind='running-heading'],
+.readingBlock[data-kind='space'] {
+  display: none;
+}
+
+.readingBlock[data-kind='list'] {
+  white-space: pre-wrap;
+}
+
+.readingBlock[data-kind='preformatted'] {
+  font-family: inherit;
+  margin-bottom: var(--space-2);
+}
+
+.readingBlock[data-kind='toc-artifact'] {
+  display: none;
+}
+.readingBlock[data-kind='toc'] {
+  margin-bottom: var(--space-1);
+  white-space: normal;
+}
+.readingBlock[data-kind='heading']:is(h2) {
+  font-size: var(--type-h3);
+  margin-top: var(--space-4);
+}
+.readingBlock[data-kind='heading']:is(h3) {
+  font-size: var(--type-subtitle);
+  margin-top: var(--space-3);
+}
+.readingBlock[data-kind='list'][data-depth='1'] {
+  padding-left: var(--space-6);
+}
+.readingBlock[data-kind='list'][data-depth='2'],
+.readingBlock[data-kind='list'][data-depth='3'] {
+  padding-left: var(--space-8);
+}
+.readingTable {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  font-size: var(--type-small);
+}
+.readingTable td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--glass-border);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.contentBody a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.tocLeader {
+  font-size: 0;
+}
+.tocLeader::after {
+  content: ' … ';
+  font-size: var(--type-small);
+  color: var(--text-muted);
+}

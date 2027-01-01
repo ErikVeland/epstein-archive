@@ -1,4 +1,7 @@
-import { getReadingBlocks } from '@client/utils/readableText';
+import {
+  DOCUMENT_READING_FORMAT_VERSION,
+  getDocumentReadingBlocks,
+} from '@client/utils/documentReadingBlocks';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon, { IconName } from '@client/components/common/Icon';
@@ -166,7 +169,7 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
       return;
     }
 
-    const rawSelection = selection.toString();
+    const rawSelection = range.toString();
     const selectedText = rawSelection.trim();
     if (!selectedText) {
       clearSelectionDraft();
@@ -237,12 +240,15 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
         return text;
       }
 
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escaped = term
+        .split(/\s+/)
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('\\s+');
       const regex = new RegExp(`(${escaped})`, 'gi');
       const parts = text.split(regex);
 
       return parts.map((part, idx) =>
-        part.toLowerCase() === term.toLowerCase() ? (
+        part.replace(/\s+/g, ' ').toLowerCase() === term.replace(/\s+/g, ' ').toLowerCase() ? (
           <mark key={`${keyPrefix}-mark-${idx}`} className={styles.searchMark}>
             {part}
           </mark>
@@ -266,17 +272,63 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
       .filter((annotation) => annotation.end > annotation.start)
       .sort((a, b) => a.start - b.start || a.end - b.end);
 
-    return getReadingBlocks(content).map((block) => {
+    const blocks = getDocumentReadingBlocks(content);
+    const pages = new Set(
+      blocks
+        .filter((block) => block.kind === 'page')
+        .map((block) => Number(content.slice(block.start, block.end).match(/\d+/)?.[0])),
+    );
+    const renderPlain = (text: string, key: string): React.ReactNode => {
+      const nodes: React.ReactNode[] = [];
+      let offset = 0;
+      for (const match of text.matchAll(/https?:\/\/[^\s<>"'[\]]+/gi)) {
+        const value = match[0].replace(/[.,;:!?)}]+$/, '');
+        if (
+          /^\[(?:redacted|name withheld|number withheld|source link)/i.test(
+            text.slice(match.index + match[0].length),
+          )
+        )
+          continue;
+        try {
+          const url = new URL(value);
+          if (
+            !['https:', 'http:'].includes(url.protocol) ||
+            url.username ||
+            url.password ||
+            !url.hostname.includes('.')
+          )
+            continue;
+          nodes.push(
+            renderSearchHighlighted(text.slice(offset, match.index), key + offset),
+            <a
+              key={`${key}-url-${match.index}`}
+              href={value}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {renderSearchHighlighted(value, key + match.index)}
+            </a>,
+          );
+          offset = match.index + value.length;
+        } catch {
+          /* Ambiguous or malformed addresses remain literal. */
+        }
+      }
+      if (!nodes.length) return renderSearchHighlighted(text, key);
+      nodes.push(renderSearchHighlighted(text.slice(offset), key + offset));
+      return nodes;
+    };
+    const renderRange = (rangeStart: number, rangeEnd: number): React.ReactNode => {
       const fragments: React.ReactNode[] = [];
-      let cursor = block.start;
+      let cursor = rangeStart;
       for (const annotation of normalized) {
-        const start = Math.max(block.start, annotation.start);
-        const end = Math.min(block.end, annotation.end);
+        const start = Math.max(rangeStart, annotation.start);
+        const end = Math.min(rangeEnd, annotation.end);
         if (end <= start || start < cursor) continue;
         if (start > cursor) {
           fragments.push(
             <React.Fragment key={`plain-${cursor}`}>
-              {renderSearchHighlighted(content.slice(cursor, start), `plain-${cursor}`)}
+              {renderPlain(content.slice(cursor, start), `plain-${cursor}`)}
             </React.Fragment>,
           );
         }
@@ -298,20 +350,137 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
         );
         cursor = end;
       }
-      if (cursor < block.end) {
+      if (cursor < rangeEnd) {
         fragments.push(
           <React.Fragment key={`tail-${cursor}`}>
-            {renderSearchHighlighted(content.slice(cursor, block.end), `tail-${cursor}`)}
+            {renderPlain(content.slice(cursor, rangeEnd), `tail-${cursor}`)}
           </React.Fragment>,
         );
       }
+      return fragments;
+    };
+    const renderedBlocks = blocks.map((block) => {
+      const props = { className: styles.readingBlock, 'data-kind': block.kind };
+      if (block.kind === 'table' && block.cells) {
+        return (
+          <div key={block.start} {...props}>
+            <table className={styles.readingTable}>
+              <tbody>
+                {block.cells.map((row) => (
+                  <tr key={row[0].start}>
+                    {row.map((cell) => (
+                      <td key={cell.start}>{renderRange(cell.start, cell.end)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }
+      const body = renderRange(block.start, block.end);
+      if (block.kind === 'heading') {
+        const Heading = block.level === 3 ? 'h3' : 'h2';
+        return (
+          <Heading key={block.start} {...props}>
+            {body}
+          </Heading>
+        );
+      }
+      if (block.kind === 'paragraph')
+        return (
+          <p key={block.start} {...props}>
+            {body}
+          </p>
+        );
+      if (block.kind === 'quote')
+        return (
+          <blockquote key={block.start} {...props}>
+            {body}
+          </blockquote>
+        );
+      if (block.kind === 'list')
+        return (
+          <div key={block.start} {...props} role="listitem" data-depth={block.depth || 0}>
+            {body}
+          </div>
+        );
+      if (block.kind === 'toc') {
+        const value = content.slice(block.start, block.end).trim();
+        const source = content.slice(block.start, block.end);
+        const leaders = [...source.matchAll(/(?:\.\s*){2,}/g)];
+        let start = block.start;
+        const parts: React.ReactNode[] = [];
+        for (const leader of leaders) {
+          const from = block.start + leader.index;
+          const to = from + leader[0].length;
+          if (from > start)
+            parts.push(<React.Fragment key={start}>{renderRange(start, from)}</React.Fragment>);
+          parts.push(
+            <span key={from} className={styles.tocLeader}>
+              {renderRange(from, to)}
+            </span>,
+          );
+          start = to;
+        }
+        if (start < block.end)
+          parts.push(<React.Fragment key={start}>{renderRange(start, block.end)}</React.Fragment>);
+        const page = Number(value.match(/(?:\.\s*){2,}(\d+)$/)?.[1]);
+        if (
+          Number.isFinite(page) &&
+          pages.has(page) &&
+          leaders.length === 1 &&
+          !normalized.some((a) => a.start < block.end && a.end > block.start) &&
+          /^[A-Za-z]/.test(value) &&
+          !/https?:\/\//i.test(value) &&
+          !/\d+\s*\./.test(value.slice(0, -String(page).length))
+        ) {
+          return (
+            <div key={block.start} {...props}>
+              <a
+                href={`/documents/${encodeURIComponent(documentId)}?modalTab=viewer&viewMode=pdf&page=${page}`}
+              >
+                {parts}
+              </a>
+            </div>
+          );
+        }
+        return (
+          <div key={block.start} {...props}>
+            {parts}
+          </div>
+        );
+      }
       return (
-        <div key={block.start} className={styles.readingBlock} data-kind={block.kind}>
-          {fragments}
+        <div key={block.start} {...props}>
+          {body}
         </div>
       );
     });
-  }, [annotations, content, activeAnnotationId, renderSearchHighlighted, showAnnotations]);
+    const groups: React.ReactNode[] = [];
+    for (let i = 0; i < blocks.length; ) {
+      if (blocks[i].kind !== 'list') {
+        groups.push(renderedBlocks[i++]);
+        continue;
+      }
+      let end = i + 1;
+      while (end < blocks.length && blocks[end].kind === 'list') end++;
+      groups.push(
+        <div role="list" key={`list-${blocks[i].start}`}>
+          {renderedBlocks.slice(i, end)}
+        </div>,
+      );
+      i = end;
+    }
+    return groups;
+  }, [
+    annotations,
+    content,
+    activeAnnotationId,
+    renderSearchHighlighted,
+    showAnnotations,
+    documentId,
+  ]);
 
   return (
     <Box className={`${styles.root} ${mode === 'full' ? styles.rootFull : ''}`}>
@@ -327,7 +496,12 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
           )}
         </Flex>
 
-        <Box ref={contentRef} className={styles.contentBody} onMouseUp={handleSelection}>
+        <Box
+          ref={contentRef}
+          className={styles.contentBody}
+          onMouseUp={handleSelection}
+          data-reading-format={DOCUMENT_READING_FORMAT_VERSION}
+        >
           {renderedContent}
         </Box>
 
