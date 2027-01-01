@@ -107,6 +107,34 @@ export const mapDocumentsListResponseDto = (
   return response;
 };
 function mapPublishedEntityLinks(doc: Record<string, unknown>): PublicDocumentEntityLinkDto[] {
+  // Only the trusted repository can populate this internal projection flag.
+  if (
+    doc.publicEntityLinksRevisionVerified === true &&
+    doc.publicEntityLinksReviewed === true &&
+    Array.isArray(doc.publicEntityLinks)
+  ) {
+    const result: PublicDocumentEntityLinkDto[] = [];
+    const ids = new Set<string>();
+    for (const value of doc.publicEntityLinks) {
+      if (!value || typeof value !== 'object') return [];
+      const item = value as Record<string, unknown>;
+      const id = String(item.id || '');
+      const mentions = Number(item.mentions);
+      if (
+        !/^\d+$/.test(id) ||
+        ids.has(id) ||
+        typeof item.name !== 'string' ||
+        !item.name.trim() ||
+        !['Person', 'Organization', 'Institution'].includes(String(item.entityType)) ||
+        !Number.isSafeInteger(mentions) ||
+        mentions <= 0
+      )
+        return [];
+      ids.add(id);
+      result.push({ id, name: item.name, entityType: String(item.entityType), mentions });
+    }
+    return result;
+  }
   // Never return internal doc.entities, aliases, contextual excerpts or contacts.
   if (
     String(doc.id) !== '1429932' ||
@@ -140,7 +168,14 @@ function mapPublishedEntityLinks(doc: Record<string, unknown>): PublicDocumentEn
 export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDetailDto => ({
   ...mapProvenanceFieldsDto(doc),
   entities: mapPublishedEntityLinks(doc),
-  entityLinksStatus: mapPublishedEntityLinks(doc).length ? 'reviewed' : 'not_reviewed',
+  entityLinksStatus:
+    mapPublishedEntityLinks(doc).length ||
+    (doc.publicEntityLinksRevisionVerified === true &&
+      doc.publicEntityLinksReviewed === true &&
+      Array.isArray(doc.publicEntityLinks) &&
+      doc.publicEntityLinks.length === 0)
+      ? 'reviewed'
+      : 'not_reviewed',
   id: String(doc.id || ''),
   fileName: String(doc.fileName || doc.file_name || ''),
   filePath: typeof doc.filePath === 'string' ? doc.filePath : null,

@@ -1,4 +1,5 @@
 import { documentsQueries } from '@epstein/db';
+import { reviewedDocumentEntityLinksSql } from './reviewedDocumentEntityLinks.js';
 import { getApiPool } from './connection.js';
 import { CacheKeys, queryCache } from '../cache/cacheService.js';
 import type { SharedDocumentDto } from '@shared/dto/connections';
@@ -1239,12 +1240,20 @@ export const documentsRepository = {
       entities: row.entityNames,
     }));
 
+    // The new projection accepts only the exact reviewed revision and public identity catalogue.
+    const projection = await getApiPool().query<{
+      reviewed: boolean;
+      explicitReview: boolean;
+      links: unknown[];
+    }>(reviewedDocumentEntityLinksSql, [docId]);
+    // A stale or revoked review must not fall back to the old hard-coded canary.
+    const explicitReview = projection.rows[0]?.explicitReview === true;
     // Public document links are an explicit, source-reviewed projection, never
     // the general internal entity/mention-context array. The first qualified
     // source is the screened New Mexico report; other records remain unreviewed
     // until a privacy-safe public eligibility contract has been established.
-    const publicEntityLinks =
-      docId === 1429932
+    const legacyZorroLinks =
+      !explicitReview && docId === 1429932
         ? (
             await getApiPool().query<{
               id: string;
@@ -1277,16 +1286,25 @@ export const documentsRepository = {
             )
           ).rows
         : [];
-    const publicEntityLinksReviewed =
-      publicEntityLinks.length === 2 &&
-      publicEntityLinks.some((link) => link.id === '1' && Number(link.mentions) === 48) &&
-      publicEntityLinks.some((link) => link.id === '2' && Number(link.mentions) === 4);
+    const legacyZorroReviewed =
+      legacyZorroLinks.length === 2 &&
+      legacyZorroLinks.some((link) => link.id === '1' && Number(link.mentions) === 48) &&
+      legacyZorroLinks.some((link) => link.id === '2' && Number(link.mentions) === 4);
+
+    const publicEntityLinksReviewed = projection.rows[0]?.reviewed === true || legacyZorroReviewed;
+    const publicEntityLinks =
+      projection.rows[0]?.reviewed === true
+        ? projection.rows[0].links
+        : legacyZorroReviewed
+          ? legacyZorroLinks
+          : [];
 
     return {
       ...normalizedDocument,
       source_collection: 'Epstein Files',
       publicEntityLinks: publicEntityLinksReviewed ? publicEntityLinks : [],
       publicEntityLinksReviewed,
+      publicEntityLinksRevisionVerified: projection.rows[0]?.reviewed === true,
       entities,
       mentionedEntities: entities,
       signals,

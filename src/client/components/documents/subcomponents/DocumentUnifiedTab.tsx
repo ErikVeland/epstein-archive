@@ -5,6 +5,7 @@ import Icon from '@client/components/common/Icon';
 import { apiClient } from '@client/services/apiClient';
 import { useIsMobile } from '@client/hooks/useIsMobile';
 import { cn } from '@client/design-system/lib';
+import { reviewedPublisherEdition } from '@client/utils/reviewedPublisherEdition';
 import { DocumentAnnotationSystem } from '../DocumentAnnotationSystem';
 import { PDFVariantViewer } from '../PDFVariantViewer';
 import { InvestigationTextRenderer } from '../InvestigationTextRenderer';
@@ -206,6 +207,8 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
   );
 
   const hasText = Boolean((cleanText || ocrText).trim());
+  const reviewedEdition = reviewedPublisherEdition(doc.metadata);
+  const pdfLabel = reviewedEdition ? 'Screened PDF' : 'Original PDF';
 
   const viewModeOptions = [
     {
@@ -215,12 +218,19 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
     },
     {
       value: 'ocr' as ViewMode,
-      label: isMobile ? 'OCR' : 'Raw OCR',
+      label:
+        reviewedEdition && !reviewedEdition.isOcr
+          ? isMobile
+            ? 'Source'
+            : 'Source Text'
+          : isMobile
+            ? 'OCR'
+            : 'Raw OCR',
       icon: 'ScanText' as IconName,
     },
     {
       value: 'pdf' as ViewMode,
-      label: isMobile ? 'PDF' : 'Original PDF',
+      label: isMobile ? 'PDF' : pdfLabel,
       icon: 'FileText' as IconName,
     },
     ...(!isMobile
@@ -370,7 +380,7 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
       <div className={styles.sidePaneDivider} />
       <div className={styles.sidePane}>
         <LqText variant="xs" color="muted" className={styles.sidePaneLabel}>
-          Original PDF
+          {pdfLabel}
         </LqText>
         <PDFVariantViewer
           documentId={id}
@@ -386,6 +396,22 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
     <Box className={styles.root}>
       {renderViewModeToolbar()}
       <Box className={styles.contentArea}>
+        {reviewedEdition && (
+          <LqText variant="small" color="muted" className={styles.reviewedEditionNote}>
+            Privacy-screened reading copy · {reviewedEdition.retained} of {reviewedEdition.total}{' '}
+            source pages searchable
+            {reviewedEdition.withheld > 0 ? ` · ${reviewedEdition.withheld} withheld` : ''}
+            {reviewedEdition.source && (
+              <>
+                {' '}
+                ·{' '}
+                <a href={reviewedEdition.source} target="_blank" rel="noopener noreferrer">
+                  Official publication
+                </a>
+              </>
+            )}
+          </LqText>
+        )}
         {(() => {
           if (!hasText && (effectiveMode === 'clean' || effectiveMode === 'ocr')) {
             return renderEmptyTextState();

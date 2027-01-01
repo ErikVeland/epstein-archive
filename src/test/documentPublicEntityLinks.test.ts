@@ -37,6 +37,40 @@ describe('public document entity contract', () => {
     expect(parsed.entityLinksStatus).toBe('reviewed');
     expect(JSON.stringify(dto.entities)).not.toContain('private');
   });
+  it('publishes an explicit trusted revision projection on any document, without private fields', () => {
+    const dto = mapDocumentDetailDto({
+      id: 123,
+      publicEntityLinksRevisionVerified: true,
+      publicEntityLinksReviewed: true,
+      publicEntityLinks: [{ ...approved[0], mentions: 2 }],
+      entities: [{ id: 999, name: 'Private fixture' }],
+    });
+    expect(documentDetailSchema.parse(dto).entities).toEqual([
+      { id: '1', name: 'Jeffrey Epstein', entityType: 'Person', mentions: 2 },
+    ]);
+    expect(dto.entityLinksStatus).toBe('reviewed');
+    expect(
+      mapDocumentDetailDto({
+        id: 123,
+        publicEntityLinksRevisionVerified: true,
+        publicEntityLinksReviewed: true,
+        publicEntityLinks: [],
+      }).entityLinksStatus,
+    ).toBe('reviewed');
+    for (const value of [
+      { ...approved[0], entityType: 'email' },
+      { ...approved[0], mentions: 0 },
+    ]) {
+      expect(
+        mapDocumentDetailDto({
+          id: 123,
+          publicEntityLinksRevisionVerified: true,
+          publicEntityLinksReviewed: true,
+          publicEntityLinks: [value],
+        }).entityLinksStatus,
+      ).toBe('not_reviewed');
+    }
+  });
   it('never publishes the internal entity or context arrays', () => {
     const result = mapDocumentDetailDto({
       id: 10,
