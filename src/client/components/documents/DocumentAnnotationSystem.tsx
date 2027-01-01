@@ -1,3 +1,4 @@
+import { applyReviewedContents } from '@client/utils/reviewedReportContents';
 import {
   DOCUMENT_READING_FORMAT_VERSION,
   getDocumentReadingBlocks,
@@ -272,7 +273,7 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
       .filter((annotation) => annotation.end > annotation.start)
       .sort((a, b) => a.start - b.start || a.end - b.end);
 
-    const blocks = getDocumentReadingBlocks(content);
+    const blocks = applyReviewedContents(documentId, content, getDocumentReadingBlocks(content));
     const pages = new Set(
       blocks
         .filter((block) => block.kind === 'page')
@@ -405,6 +406,37 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
             {body}
           </div>
         );
+      if (block.kind === 'reviewed-toc') {
+        const page = block.pageNumber!;
+        const value = content.slice(block.start, block.end).replace(/\s+/g, ' ');
+        const available = pages.has(page);
+        const label = `${value}, original source page ${page}${available ? '' : ', not available in the screened reading copy'}`;
+        return (
+          <div key={block.start} {...props} data-depth={block.depth ?? 0} role="listitem">
+            {available && !normalized.some((a) => a.start < block.end && a.end > block.start) ? (
+              <a
+                className={styles.reviewedTocRow}
+                data-page-number={page}
+                aria-label={label}
+                href={`/documents/${encodeURIComponent(documentId)}?modalTab=viewer&viewMode=pdf&page=${page}`}
+              >
+                <span className={styles.reviewedTocTitle}>{body}</span>
+              </a>
+            ) : (
+              <span className={styles.reviewedTocRow} data-page-number={page} aria-label={label}>
+                <span className={styles.reviewedTocTitle}>{body}</span>
+              </span>
+            )}
+          </div>
+        );
+      }
+      if (block.kind === 'continuation') {
+        return (
+          <div key={block.start} {...props} aria-label="Continuation of source text">
+            <div className={styles.continuationText}>{body}</div>
+          </div>
+        );
+      }
       if (block.kind === 'toc') {
         const value = content.slice(block.start, block.end).trim();
         const source = content.slice(block.start, block.end);
@@ -459,12 +491,18 @@ export const DocumentAnnotationSystem: React.FC<DocumentAnnotationSystemProps> =
     });
     const groups: React.ReactNode[] = [];
     for (let i = 0; i < blocks.length; ) {
-      if (blocks[i].kind !== 'list') {
+      if (!['list', 'reviewed-toc'].includes(blocks[i].kind)) {
         groups.push(renderedBlocks[i++]);
         continue;
       }
       let end = i + 1;
-      while (end < blocks.length && blocks[end].kind === 'list') end++;
+      const groupKind = blocks[i].kind;
+      while (
+        end < blocks.length &&
+        (blocks[end].kind === groupKind ||
+          (groupKind === 'reviewed-toc' && blocks[end].kind === 'toc-artifact'))
+      )
+        end++;
       groups.push(
         <div role="list" key={`list-${blocks[i].start}`}>
           {renderedBlocks.slice(i, end)}

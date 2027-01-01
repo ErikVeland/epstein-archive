@@ -3,6 +3,7 @@ export const DOCUMENT_READING_FORMAT_VERSION = 2;
 export interface DocumentReadingBlock {
   level?: 2 | 3;
   depth?: number;
+  pageNumber?: number;
   cells?: { start: number; end: number }[][];
   start: number;
   end: number;
@@ -16,6 +17,8 @@ export interface DocumentReadingBlock {
     | 'list'
     | 'table'
     | 'toc'
+    | 'reviewed-toc'
+    | 'continuation'
     | 'toc-artifact'
     | 'preformatted'
     | 'space';
@@ -247,5 +250,26 @@ export function getDocumentReadingBlocks(text: string): DocumentReadingBlock[] {
     group.push(line);
   }
   flush();
-  return blocks;
+  // Lowercase-starting prose is usually a lost line/page boundary. Only join
+  // when the immediately prior prose is clearly unfinished, in the same source
+  // region; otherwise explicitly present it as a continuation fragment.
+  const coherent: DocumentReadingBlock[] = [];
+  for (const block of blocks) {
+    const value = text.slice(block.start, block.end).trimStart();
+    if (block.kind === 'paragraph' && /^[a-z]/.test(value)) {
+      const preceding = coherent[coherent.length - 1];
+      const prior = preceding?.kind === 'space' ? coherent[coherent.length - 2] : preceding;
+      if (
+        prior?.kind === 'paragraph' &&
+        !terminal.test(text.slice(prior.start, prior.end).trimEnd()) &&
+        /^\s*$/.test(text.slice(prior.end, block.start))
+      ) {
+        if (preceding?.kind === 'space') coherent.pop();
+        prior.end = block.end;
+        continue;
+      }
+      coherent.push({ ...block, kind: 'continuation' });
+    } else coherent.push(block);
+  }
+  return coherent;
 }

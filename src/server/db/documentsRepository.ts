@@ -1239,9 +1239,54 @@ export const documentsRepository = {
       entities: row.entityNames,
     }));
 
+    // Public document links are an explicit, source-reviewed projection, never
+    // the general internal entity/mention-context array. The first qualified
+    // source is the screened New Mexico report; other records remain unreviewed
+    // until a privacy-safe public eligibility contract has been established.
+    const publicEntityLinks =
+      docId === 1429932
+        ? (
+            await getApiPool().query<{
+              id: string;
+              name: string;
+              entityType: string;
+              mentions: string;
+            }>(
+              `
+      SELECT e.id::text AS id, e.full_name AS name, e.entity_type AS "entityType",
+             COUNT(em.id)::text AS mentions
+      FROM entity_mentions em
+      JOIN entities e ON e.id=em.entity_id
+      JOIN documents d ON d.id=em.document_id
+      JOIN ingest_runs ir ON ir.id=em.ingest_run_id
+      WHERE d.id=$1 AND d.is_sensitive=true
+        AND d.content_sha256='e970597d774be1242dfa1964a9a0c8147fa8b6d11245673c3f9fc0261e9000c5'
+        AND d.normalized_text_sha256='b7b8bc10b9a8c1fefbf482af765b0634ed693c5ab24f60a15750b0f64235a042'
+        AND d.metadata_json->>'archive_record_kind'='official_report_privacy_screened_reading_copy'
+        AND ir.id='zorro-screened-entities-e970597d774be124-v1'
+        AND ir.status='completed' AND ir.pipeline_version='privacy-screened-exact-public-entity-v1'
+        AND em.mention_context=em.surface_text AND em.mention_type='explicit_text'
+        AND COALESCE(e.junk_tier,'clean')='clean' AND COALESCE(e.quarantine_status,0)=0
+        AND LOWER(e.entity_type)='person'
+        AND ((e.id=1 AND e.full_name='Jeffrey Epstein') OR
+             (e.id=2 AND e.full_name='Ghislaine Maxwell'))
+      GROUP BY e.id,e.full_name,e.entity_type
+      ORDER BY COUNT(em.id) DESC
+      `,
+              [docId],
+            )
+          ).rows
+        : [];
+    const publicEntityLinksReviewed =
+      publicEntityLinks.length === 2 &&
+      publicEntityLinks.some((link) => link.id === '1' && Number(link.mentions) === 48) &&
+      publicEntityLinks.some((link) => link.id === '2' && Number(link.mentions) === 4);
+
     return {
       ...normalizedDocument,
       source_collection: 'Epstein Files',
+      publicEntityLinks: publicEntityLinksReviewed ? publicEntityLinks : [],
+      publicEntityLinksReviewed,
       entities,
       mentionedEntities: entities,
       signals,

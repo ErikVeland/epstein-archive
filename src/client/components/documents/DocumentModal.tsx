@@ -67,6 +67,7 @@ export interface DocRecord {
   ingestRunId?: string | null;
   ingest_run_id?: string | null;
   entities?: DocEntityRecord[];
+  entityLinksStatus?: 'reviewed' | 'not_reviewed';
   mentionedEntities?: DocEntityRecord[];
   metadata?: Record<string, unknown>;
   caseLinks?: string[] | null;
@@ -778,7 +779,11 @@ export const DocumentModal: React.FC<Props> = ({
                     of wrongdoing.
                   </LqText>
                   {entities.length === 0 ? (
-                    <p>No indexed entities for this document.</p>
+                    <p>
+                      {doc.entityLinksStatus === 'reviewed'
+                        ? 'No reviewed public entity links for this document.'
+                        : 'Public entity links have not yet been reviewed for this document.'}
+                    </p>
                   ) : (
                     groupedEntities.map(([group, items]) => (
                       <section key={group}>

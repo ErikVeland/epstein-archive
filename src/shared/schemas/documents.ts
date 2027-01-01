@@ -93,16 +93,18 @@ export const documentDetailSchema = z
     sourceCollection: z.string().nullable(),
     fileUrl: z.string().nullable(),
     originalFileUrl: z.string().nullable(),
-    // Entities joined by documentsRepository.getDocumentById
+    // Public entity links; never require or retain private mention contexts.
     entities: z
       .array(
         z.object({
           id: z.union([z.string(), z.number()]),
           name: z.string(),
           mentions: z.number(),
-          contexts: z.array(z.string()),
+          entityType: z.string().optional(),
+          type: z.string().optional(),
         }),
       )
       .optional(),
+    entityLinksStatus: z.enum(['reviewed', 'not_reviewed']).optional(),
   })
   .merge(provenanceSchema);
