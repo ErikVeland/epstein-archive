@@ -82,19 +82,3 @@ it('creates exact source table cells and separates flattened contents entries', 
   expect(result.filter((b) => b.kind === 'toc' && /entry/.test(b.text))).toHaveLength(2);
   expect(result.filter((b) => b.kind === 'heading')).toHaveLength(1);
 });
-
-it('rejoins an unfinished lowercase wrap only in the same prose region', () => {
-  const source =
-    'A source paragraph has an unfinished sentence that continues through the\n\nnext captured line and reaches a complete ending.\n';
-  expect(blocks(source)).toEqual([{ kind: 'paragraph', text: source }]);
-});
-
-it('keeps a lowercase source fragment after omitted page positions separate', () => {
-  const source =
-    'Original source page 4\nThe previous retained passage ends before the complete\n\nOriginal source page 8\nremaining source fragment from an omitted intervening page.\n';
-  const result = blocks(source);
-  expect(result.filter((b) => b.kind === 'continuation')).toEqual([
-    { kind: 'continuation', text: 'remaining source fragment from an omitted intervening page.\n' },
-  ]);
-  expect(result.filter((b) => b.kind === 'page')).toHaveLength(2);
-});

@@ -48,16 +48,7 @@ export interface DocumentsListResponseDto {
   meta?: DocumentsListCursorMeta;
 }
 
-export interface PublicDocumentEntityLinkDto {
-  id: string;
-  name: string;
-  entityType: string;
-  mentions: number;
-}
-
 export interface DocumentDetailDto extends ProvenanceFieldsDto {
-  entities?: PublicDocumentEntityLinkDto[];
-  entityLinksStatus?: 'reviewed' | 'not_reviewed';
   id: string;
   fileName: string;
   filePath: string | null;

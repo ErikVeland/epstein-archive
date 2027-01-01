@@ -1,14 +1,5 @@
 # Release Notes
 
-## 22.10.21 - 2027-01-01 - Reviewed entity link contract
-
-### Fixes
-
-- Expose the explicitly reviewed public entity links for the privacy-screened New Mexico Survivors Truth Commission report, without releasing internal entity context, contact information or unreviewed identities.
-- Identify document entity lists awaiting public review.
-- Restore the screened report’s contents hierarchy and aligned original page numbers; only retained source pages link.
-- Display capitalised paragraph starts while preserving the exact source text and lowercase continuation fragments across omitted pages.
-
 ## 22.10.20 - 2027-01-01 - Structured document reading
 
 ### Improvements

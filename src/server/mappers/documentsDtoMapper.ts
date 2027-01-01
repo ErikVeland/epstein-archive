@@ -2,7 +2,6 @@ import type {
   DocumentDetailDto,
   DocumentListItemDto,
   DocumentsListResponseDto,
-  PublicDocumentEntityLinkDto,
 } from '@shared/dto/documents';
 import { mapProvenanceFieldsDto } from './provenanceDtoMapper.js';
 import { deriveDocumentTitle } from '../../shared/documentTitle.js';
@@ -106,41 +105,8 @@ export const mapDocumentsListResponseDto = (
   }
   return response;
 };
-function mapPublishedEntityLinks(doc: Record<string, unknown>): PublicDocumentEntityLinkDto[] {
-  // Never return internal doc.entities, aliases, contextual excerpts or contacts.
-  if (
-    String(doc.id) !== '1429932' ||
-    doc.publicEntityLinksReviewed !== true ||
-    !Array.isArray(doc.publicEntityLinks)
-  )
-    return [];
-  const expected = new Map([
-    ['1', { name: 'Jeffrey Epstein', mentions: 48 }],
-    ['2', { name: 'Ghislaine Maxwell', mentions: 4 }],
-  ]);
-  const links: PublicDocumentEntityLinkDto[] = [];
-  for (const value of doc.publicEntityLinks) {
-    if (typeof value !== 'object' || value === null) return [];
-    const item = value as Record<string, unknown>;
-    const id = String(item.id || '');
-    const approved = expected.get(id);
-    if (
-      !approved ||
-      item.name !== approved.name ||
-      Number(item.mentions) !== approved.mentions ||
-      String(item.entityType).toLowerCase() !== 'person'
-    )
-      return [];
-    links.push({ id, name: approved.name, entityType: 'Person', mentions: approved.mentions });
-    expected.delete(id);
-  }
-  return expected.size === 0 ? links : [];
-}
-
 export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDetailDto => ({
   ...mapProvenanceFieldsDto(doc),
-  entities: mapPublishedEntityLinks(doc),
-  entityLinksStatus: mapPublishedEntityLinks(doc).length ? 'reviewed' : 'not_reviewed',
   id: String(doc.id || ''),
   fileName: String(doc.fileName || doc.file_name || ''),
   filePath: typeof doc.filePath === 'string' ? doc.filePath : null,
