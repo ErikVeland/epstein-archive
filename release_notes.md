@@ -1,6 +1,6 @@
 # Release Notes
 
-## 22.10.23 - 2027-01-01 - Reviewed source coverage
+## 22.10.24 - 2027-01-01 - Reviewed source coverage
 
 ### Improvements
 

@@ -1,7 +1,7 @@
 {
   "name": "epstein-archive",
   "private": true,
-  "version": "22.10.23",
+  "version": "22.10.24",
   "description": "Epstein Archive Analyzer",
   "type": "module",
   "engines": {
