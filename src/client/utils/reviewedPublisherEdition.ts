@@ -19,6 +19,30 @@ export function reviewedPublisherEdition(metadata: Record<string, unknown> | nul
     retained + withheld !== total
   )
     return null;
+  const partial =
+    metadata.partial_source_page_count === undefined
+      ? 0
+      : Number(metadata.partial_source_page_count);
+  const partialPages =
+    metadata.partial_source_pages === undefined ? [] : metadata.partial_source_pages;
+  const retainedPages = metadata.retained_source_pages;
+  if (
+    !Number.isSafeInteger(partial) ||
+    partial < 0 ||
+    partial > retained ||
+    !Array.isArray(partialPages) ||
+    partialPages.length !== partial ||
+    new Set(partialPages).size !== partial ||
+    partialPages.some(
+      (page) =>
+        !Number.isSafeInteger(page) ||
+        page < 1 ||
+        page > total ||
+        !Array.isArray(retainedPages) ||
+        !retainedPages.includes(page),
+    )
+  )
+    return null;
   let source: string | null = null;
   try {
     const url = new URL(String(metadata.source_original_url || ''));
@@ -30,9 +54,36 @@ export function reviewedPublisherEdition(metadata: Record<string, unknown> | nul
     total,
     retained,
     withheld,
+    partial,
+    partialPages: partialPages as number[],
     source,
     isOcr:
       typeof metadata.source_text_method === 'string' &&
       metadata.source_text_method.startsWith('Reviewed OCR'),
   };
+}
+
+/** Month-level publisher metadata must never be displayed as an invented day. */
+export function reviewedPublisherMonth(valueMetadata: object | null | undefined) {
+  const metadata = valueMetadata as Record<string, unknown> | null | undefined;
+  if (!reviewedPublisherEdition(metadata) || metadata?.publisher_date_precision !== 'month')
+    return null;
+  const value = metadata.publisher_date;
+  if (typeof value !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return null;
+  const [year, month] = value.split('-');
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  return `${months[Number(month) - 1]} ${year}`;
 }

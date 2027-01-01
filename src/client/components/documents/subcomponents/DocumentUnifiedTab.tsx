@@ -5,7 +5,10 @@ import Icon from '@client/components/common/Icon';
 import { apiClient } from '@client/services/apiClient';
 import { useIsMobile } from '@client/hooks/useIsMobile';
 import { cn } from '@client/design-system/lib';
-import { reviewedPublisherEdition } from '@client/utils/reviewedPublisherEdition';
+import {
+  reviewedPublisherEdition,
+  reviewedPublisherMonth,
+} from '@client/utils/reviewedPublisherEdition';
 import { DocumentAnnotationSystem } from '../DocumentAnnotationSystem';
 import { PDFVariantViewer } from '../PDFVariantViewer';
 import { InvestigationTextRenderer } from '../InvestigationTextRenderer';
@@ -399,8 +402,13 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
         {reviewedEdition && (
           <LqText variant="small" color="muted" className={styles.reviewedEditionNote}>
             Privacy-screened reading copy · {reviewedEdition.retained} of {reviewedEdition.total}{' '}
-            source pages searchable
-            {reviewedEdition.withheld > 0 ? ` · ${reviewedEdition.withheld} withheld` : ''}
+            source pages contain searchable text
+            {reviewedEdition.partial > 0
+              ? ` · ${reviewedEdition.partial} partial (pages ${reviewedEdition.partialPages.join(', ')})`
+              : ''}
+            {reviewedEdition.withheld > 0 ? ` · ${reviewedEdition.withheld} wholly withheld` : ''}
+            {reviewedPublisherMonth(doc.metadata) &&
+              ` · Published ${reviewedPublisherMonth(doc.metadata)}`}
             {reviewedEdition.source && (
               <>
                 {' '}

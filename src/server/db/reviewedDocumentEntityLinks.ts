@@ -24,6 +24,7 @@ WITH review_events AS MATERIALIZED (
     AND d.source_url=p.source_url AND d.metadata_json->>'source_original_sha256'=p.metadata_json->>'publisher_sha256'
     AND d.metadata_json->>'archive_record_kind' IN ('official_report_privacy_screened_reading_copy','official_publisher_privacy_screened_reading_copy')
     AND to_jsonb(d.page_count)=p.metadata_json->'source_page_count'
+    AND (NOT (p.metadata_json ? 'partial_source_pages') OR p.metadata_json->'partial_source_pages'=d.metadata_json->'partial_source_pages')
     AND ir.status='completed' AND ir.pipeline_version='privacy-screened-exact-public-entity-v1'
     AND (SELECT jsonb_agg(dp.page_number ORDER BY dp.page_number) FROM document_pages dp WHERE dp.document_id=d.id)=p.metadata_json->'retained_pages'
     AND (SELECT jsonb_agg(jsonb_build_object('page',dp.page_number,'sha256',encode(sha256(convert_to(dp.extracted_text,'UTF8')),'hex')) ORDER BY dp.page_number) FROM document_pages dp WHERE dp.document_id=d.id)=p.metadata_json->'retained_page_hashes'
