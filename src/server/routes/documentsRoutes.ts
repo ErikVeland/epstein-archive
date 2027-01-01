@@ -1,4 +1,5 @@
 import express from 'express';
+import { reviewedPublisherSource } from '../../shared/reviewedPublisherSource.js';
 import { documentsRepository } from '../db/documentsRepository.js';
 import { documentPagesRepository } from '../db/documentPagesRepository.js';
 import { documentAnnotationsRepository } from '../db/documentAnnotationsRepository.js';
@@ -680,6 +681,21 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
       return res.status(400).json({ error: 'assetSha256 must be a SHA-256 hex digest' });
     }
 
+    const sourceReview = reviewedPublisherSource(
+      (doc as unknown as { metadata?: Record<string, unknown> }).metadata,
+      id,
+      (doc as unknown as Record<string, unknown>).contentHash ??
+        (doc as unknown as Record<string, unknown>).sourceHash,
+    );
+    if (sourceReview && !requestedAssetSha256 && variant === 'original') {
+      // Explicit original means the full publisher file, never our reading derivative.
+      // No proxy or embedding; users navigate straight to the publisher.
+      if (!sourceReview.originalUrl)
+        return res.status(404).json({ error: 'Verified original publisher file URL unavailable' });
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      return res.redirect(302, sourceReview.originalUrl);
+    }
+
     const pinnedAsset = requestedAssetSha256
       ? (
           await getApiPool().query<{
@@ -861,7 +877,13 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
         ]);
 
     const variants = {
-      dirty: dirtyPath,
+      dirty:
+        sourceReview && !pinnedAsset
+          ? typeof docAny.filePath === 'string' &&
+            /^data\/reading-copies\/[^/]+\.pdf$/.test(docAny.filePath)
+            ? docAny.filePath
+            : ''
+          : dirtyPath,
       original: originalPath,
       cleaned: cleanedPath,
     };
@@ -959,11 +981,20 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
     };
 
     // Attempt resolution with fallback
-    const primaryVariant = variant as keyof typeof variants;
+    const primaryVariant = (
+      sourceReview && !pinnedAsset ? 'dirty' : variant
+    ) as keyof typeof variants;
     const variantOrder: (keyof typeof variants)[] = pinnedAsset ? ['original'] : [primaryVariant];
-    if (!pinnedAsset && primaryVariant === 'original') variantOrder.push('dirty', 'cleaned');
-    else if (!pinnedAsset && primaryVariant === 'cleaned') variantOrder.push('dirty', 'original');
-    else if (!pinnedAsset) variantOrder.push('original', 'cleaned');
+    if (!pinnedAsset && !sourceReview && primaryVariant === 'original')
+      variantOrder.push('dirty', 'cleaned');
+    else if (!pinnedAsset && !sourceReview && primaryVariant === 'cleaned')
+      variantOrder.push('dirty', 'original');
+    else if (!pinnedAsset && !sourceReview) variantOrder.push('original', 'cleaned');
+    if (sourceReview)
+      res.setHeader(
+        'X-Archive-Asset-Kind',
+        pinnedAsset ? 'pinned-evidence-asset' : 'screened-reading-copy',
+      );
 
     let finalFileResult: ReturnType<typeof checkFile> | null = null;
     let fallbackUsed = false;
@@ -988,6 +1019,11 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
           attemptedPaths: allAttempted,
         });
       }
+      if (sourceReview)
+        return res.status(404).json({
+          error: 'Screened reading copy unavailable; use the official publisher link',
+          id,
+        });
       const remoteFallbackEnabled = process.env.PUBLIC_REMOTE_FILE_FALLBACK !== 'false';
       const isEmailRecord = String(docAny.evidenceType || docAny.evidence_type || '')
         .toLowerCase()
@@ -1097,7 +1133,10 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
     }
 
     setContentDisposition(finalFileResult.absolutePath);
-    if (pinnedAsset) {
+    const verifiedAssetSha = pinnedAsset ? requestedAssetSha256 : sourceReview?.readingCopySha256;
+    if (sourceReview && !verifiedAssetSha)
+      return res.status(409).json({ error: 'Reviewed reading copy SHA-256 is unavailable', id });
+    if (verifiedAssetSha) {
       let fileHandle: FileHandle | null = null;
       const closeFileHandle = async (): Promise<void> => {
         const activeHandle = fileHandle;
@@ -1113,26 +1152,31 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
         const verified = await verifyPinnedAssetFile(
           fileHandle,
           finalFileResult.absolutePath,
-          requestedAssetSha256,
+          verifiedAssetSha,
         );
         if (!verified) {
           await closeFileHandle();
           return res.status(409).json({
-            error: 'Pinned evidence asset failed SHA-256 verification',
+            error: 'Evidence asset failed SHA-256 verification',
             id,
-            assetSha256: requestedAssetSha256,
+            assetSha256: verifiedAssetSha,
           });
         }
 
         const { stats } = verified;
-        const etag = `"sha256-${requestedAssetSha256}"`;
+        const etag = `"sha256-${verifiedAssetSha}"`;
         res.setHeader('Accept-Ranges', 'bytes');
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader(
+          'Cache-Control',
+          pinnedAsset
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=0, must-revalidate',
+        );
         res.setHeader('ETag', etag);
         res.setHeader('Last-Modified', stats.mtime.toUTCString());
-        res.setHeader('X-Evidence-Asset-ID', pinnedAsset.id);
-        res.setHeader('X-Evidence-Asset-SHA256', requestedAssetSha256);
-        res.type(pinnedAsset.mime_type || pinnedAsset.file_name || finalFileResult.absolutePath);
+        if (pinnedAsset) res.setHeader('X-Evidence-Asset-ID', pinnedAsset.id);
+        res.setHeader('X-Evidence-Asset-SHA256', verifiedAssetSha);
+        res.type(pinnedAsset?.mime_type || pinnedAsset?.file_name || finalFileResult.absolutePath);
         if (fallbackUsed) res.setHeader('X-Asset-Fallback', 'true');
 
         if (requestEtagMatches(req.header('if-none-match'), etag)) {

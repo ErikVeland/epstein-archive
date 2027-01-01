@@ -1,6 +1,8 @@
 import type { ProvenanceFieldsDto } from './provenance';
+import type { ReviewedPublisherSource } from '../reviewedPublisherSource';
 
 export interface DocumentListItemDto extends ProvenanceFieldsDto {
+  reviewedSource?: ReviewedPublisherSource;
   id: string;
   fileName: string;
   title: string;
@@ -56,6 +58,7 @@ export interface PublicDocumentEntityLinkDto {
 }
 
 export interface DocumentDetailDto extends ProvenanceFieldsDto {
+  reviewedSource?: ReviewedPublisherSource;
   entities?: PublicDocumentEntityLinkDto[];
   entityLinksStatus?: 'reviewed' | 'not_reviewed';
   id: string;

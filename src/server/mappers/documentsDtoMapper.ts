@@ -5,6 +5,16 @@ import type {
   PublicDocumentEntityLinkDto,
 } from '@shared/dto/documents';
 import { mapProvenanceFieldsDto } from './provenanceDtoMapper.js';
+import { reviewedPublisherSource } from '../../shared/reviewedPublisherSource.js';
+
+const sourceReview = (doc: Record<string, unknown>) =>
+  reviewedPublisherSource(
+    typeof doc.metadata === 'object' && doc.metadata !== null
+      ? (doc.metadata as Record<string, unknown>)
+      : null,
+    String(doc.id || ''),
+    mapProvenanceFieldsDto(doc).sourceHash,
+  );
 import { deriveDocumentTitle } from '../../shared/documentTitle.js';
 import {
   hasReviewedPublisherDateMetadata,
@@ -46,6 +56,7 @@ const mappedTitle = (doc: Record<string, unknown>): string =>
 
 export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentListItemDto => ({
   ...mapProvenanceFieldsDto(doc),
+  ...(sourceReview(doc) ? { reviewedSource: sourceReview(doc)! } : {}),
   id: String(doc.id || ''),
   fileName: String(doc.fileName || ''),
   title: mappedTitle(doc),
@@ -180,6 +191,7 @@ function mapPublishedEntityLinks(doc: Record<string, unknown>): PublicDocumentEn
 
 export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDetailDto => ({
   ...mapProvenanceFieldsDto(doc),
+  ...(sourceReview(doc) ? { reviewedSource: sourceReview(doc)! } : {}),
   entities: mapPublishedEntityLinks(doc),
   entityLinksStatus:
     mapPublishedEntityLinks(doc).length ||
@@ -212,6 +224,11 @@ export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDeta
   evidenceType: String(doc.evidenceType || doc.evidence_type || 'document'),
   redFlagRating: Number(doc.redFlagRating || doc.red_flag_rating || 0),
   sourceCollection: typeof doc.sourceCollection === 'string' ? doc.sourceCollection : null,
-  fileUrl: typeof doc.fileUrl === 'string' ? doc.fileUrl : null,
-  originalFileUrl: typeof doc.originalFileUrl === 'string' ? doc.originalFileUrl : null,
+  fileUrl:
+    sourceReview(doc)?.readingCopyUrl ?? (typeof doc.fileUrl === 'string' ? doc.fileUrl : null),
+  originalFileUrl: sourceReview(doc)
+    ? sourceReview(doc)!.originalUrl
+    : typeof doc.originalFileUrl === 'string'
+      ? doc.originalFileUrl
+      : null,
 });

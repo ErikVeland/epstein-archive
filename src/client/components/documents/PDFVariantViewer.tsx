@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Document, Page } from 'react-pdf';
 import Icon from '@client/components/common/Icon';
 import styles from './PDFVariantViewer.module.css';
+import { isReviewedPublisherCopy } from '@shared/reviewedPublisherSource';
 
 import { Button, SearchField } from '@client/design-system/lib';
 import { useIsMobile } from '@client/hooks/useIsMobile';
@@ -79,6 +80,7 @@ export const PDFVariantViewer: React.FC<PDFVariantViewerProps> = ({
     filePath?: string;
     cleanedPath?: string;
     mimeType?: string;
+    readingCopy?: boolean;
   };
 
   const {
@@ -95,6 +97,7 @@ export const PDFVariantViewer: React.FC<PDFVariantViewerProps> = ({
       if (!res || !res.ok) throw new Error('Failed to fetch document metadata');
       const data = (await res.json()) as Record<string, unknown>;
       return {
+        readingCopy: isReviewedPublisherCopy(data.metadata as Record<string, unknown> | undefined),
         fileName: (data.fileName || data.file_name) as string | undefined,
         filePath: (data.filePath || data.file_path) as string | undefined,
         cleanedPath: (data.cleanedPath || data.cleaned_path) as string | undefined,
@@ -161,8 +164,11 @@ export const PDFVariantViewer: React.FC<PDFVariantViewerProps> = ({
 
   const getCurrentUrl = () => {
     if (!docMeta) return '';
-    // Single-file mode: always load the canonical/original asset.
-    const params = new URLSearchParams({ variant: 'original' });
+    // The local viewer presents only the screened reading copy for these records.
+    // Pinned evidence citations retain the exact requested historical asset.
+    const params = new URLSearchParams({
+      variant: docMeta.readingCopy && !requestedAssetSha256 ? 'reading-copy' : 'original',
+    });
     if (requestedAssetSha256) params.set('assetSha256', requestedAssetSha256);
     return `/api/documents/${encodeURIComponent(String(documentId))}/file?${params.toString()}`;
   };

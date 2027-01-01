@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.26 - 2027-01-02 - Original publisher evidence
+
+### Fixes
+
+- Make each verified complete original publisher PDF prominently accessible from every screened edition, separately label abridged reading copies and their distinct hashes and coverage.
+- Preserve original and historic pinned evidence; verify served reading-copy bytes and never substitute or proxy an original for a missing derivative. No source or document data changes.
+
 ## 22.10.25 - 2027-01-01 - Reviewed publisher calendar dates
 
 ### Fixes

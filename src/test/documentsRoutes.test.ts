@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -142,5 +145,73 @@ describe('documentsRoutes lineage endpoint', async () => {
     expect(response.status).toBe(200);
     expect(response.headers['content-disposition']).toContain('attachment;');
     expect(response.headers['content-disposition']).toContain('source-email.eml');
+  });
+
+  it('redirects an explicit unpinned original request to the verified official publisher, not the local reading copy', async () => {
+    getDocumentById.mockResolvedValue({
+      id: 42,
+      metadata: {
+        archive_record_kind: 'official_publisher_privacy_screened_reading_copy',
+        source_original_sha256: 'a'.repeat(64),
+        publisher_binary_url: 'https://www.govinfo.gov/content/pkg/test/pdf/test.pdf',
+      },
+      contentHash: 'b'.repeat(64),
+      filePath: 'data/reading-copies/test.pdf',
+    });
+    const response = await request(buildApp())
+      .get('/api/documents/42/file?variant=original')
+      .redirects(0);
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('https://www.govinfo.gov/content/pkg/test/pdf/test.pdf');
+  });
+  it('fails closed when a reviewed reading copy has no verified original link', async () => {
+    getDocumentById.mockResolvedValue({
+      id: 42,
+      metadata: {
+        archive_record_kind: 'official_publisher_privacy_screened_reading_copy',
+        source_original_sha256: 'a'.repeat(64),
+        publisher_binary_url: 'https://unknown.example/test.pdf',
+      },
+      contentHash: 'b'.repeat(64),
+    });
+    const response = await request(buildApp())
+      .get('/api/documents/42/file?variant=original')
+      .redirects(0);
+    expect(response.status).toBe(404);
+  });
+
+  it('serves only verified local reading-copy bytes and never falls back to the publisher', async () => {
+    const relative = 'data/reading-copies/fixture-original-separation.pdf';
+    const dir = path.dirname(relative);
+    await fs.mkdir(dir, { recursive: true });
+    const bytes = Buffer.from('%PDF-1.4\nverified fixture reading copy');
+    const copyHash = createHash('sha256').update(bytes).digest('hex');
+    await fs.writeFile(relative, bytes, { flag: 'wx' });
+    try {
+      getDocumentById.mockResolvedValue({
+        id: 42,
+        fileName: 'fixture.pdf',
+        filePath: relative,
+        contentHash: copyHash,
+        metadata: {
+          archive_record_kind: 'official_publisher_privacy_screened_reading_copy',
+          source_original_sha256: 'a'.repeat(64),
+          publisher_binary_url: 'https://www.govinfo.gov/content/pkg/test/pdf/test.pdf',
+        },
+      });
+      const r = await request(buildApp()).get('/api/documents/42/file?variant=reading-copy');
+      expect(r.status).toBe(200);
+      expect(r.headers['x-archive-asset-kind']).toBe('screened-reading-copy');
+      expect(r.headers['x-evidence-asset-sha256']).toBe(copyHash);
+      await fs.writeFile(relative, Buffer.from('changed evidence copy'));
+      const stale = await request(buildApp()).get('/api/documents/42/file?variant=reading-copy');
+      expect(stale.status).toBe(409);
+      await fs.unlink(relative);
+      const missing = await request(buildApp()).get('/api/documents/42/file?variant=reading-copy');
+      expect(missing.status).toBe(404);
+      expect(missing.headers.location).toBeUndefined();
+    } finally {
+      await fs.rm(relative, { force: true });
+    }
   });
 });

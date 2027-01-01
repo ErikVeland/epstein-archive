@@ -17,6 +17,7 @@ import {
   getSourceLabel,
   highlightSearchTerm,
 } from '@client/utils/documentUtils';
+import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
 import { reviewedPublisherDateLabel } from '@client/utils/reviewedPublisherEdition';
 import { useIsMobile } from '@client/hooks/useResponsive';
 import { useBackLinkState } from '@client/hooks/useReliableBackNavigation';
@@ -83,6 +84,11 @@ export const DocumentCard = React.forwardRef<HTMLElement, DocumentCardProps>(fun
   const iconElement = getRenderTypeIcon(document, { className: styles.iconGlyph });
   const isMobile = useIsMobile();
   const matchReasonLabel = getMatchReasonLabel(document.metadata?.matchReason);
+  const sourceReview = reviewedPublisherSource(
+    document.metadata as Record<string, unknown> | undefined,
+    document.id,
+    document.sourceHash,
+  );
 
   const handleMouseEnter = () => {
     if (onHoverStart && cardRef.current) {
@@ -111,7 +117,11 @@ export const DocumentCard = React.forwardRef<HTMLElement, DocumentCardProps>(fun
           <Flex align="center" gap="md">
             <Box className={styles.iconBox}>{iconElement}</Box>
             <LqText variant="xs" weight="bold" color="muted" className={styles.typeLabel}>
-              {document.sourceType || document.evidenceType || document.fileType}
+              {sourceReview
+                ? sourceReview.abridged
+                  ? 'Abridged reading copy'
+                  : 'Reading copy'
+                : document.sourceType || document.evidenceType || document.fileType}
             </LqText>
           </Flex>
 
@@ -123,7 +133,7 @@ export const DocumentCard = React.forwardRef<HTMLElement, DocumentCardProps>(fun
             )}
             <ProvenanceBadge
               sourceDocumentId={document.sourceDocumentId}
-              sourceHash={document.sourceHash}
+              sourceHash={sourceReview ? sourceReview.originalSha256 : document.sourceHash}
               reviewState={document.reviewState}
               confidence={document.confidence}
               extractionMethod={document.extractionMethod}

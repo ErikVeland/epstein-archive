@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { provenanceSchema } from './provenance';
 
+const reviewedSourceSchema = z.object({
+  publicationUrl: z.string().nullable(),
+  originalUrl: z.string().nullable(),
+  originalSha256: z.string().nullable(),
+  readingCopyUrl: z.string(),
+  readingCopySha256: z.string().nullable(),
+  abridged: z.boolean(),
+});
+
 const documentListItemCanonicalSchema = z
   .object({
     id: z.string(),
@@ -11,6 +20,7 @@ const documentListItemCanonicalSchema = z
     dateCreated: z.string().nullable(),
     evidenceType: z.string(),
     metadata: z.record(z.string(), z.unknown()),
+    reviewedSource: reviewedSourceSchema.optional(),
     aiSummary: z.string().nullable().optional(),
     redFlagRating: z.number(),
     wordCount: z.number(),
@@ -87,6 +97,7 @@ export const documentDetailSchema = z
     contentRefined: z.string().nullable(),
     contentPreview: z.string().nullable(),
     metadata: z.record(z.string(), z.unknown()),
+    reviewedSource: reviewedSourceSchema.optional(),
     aiSummary: z.string().nullable().optional(),
     evidenceType: z.string(),
     redFlagRating: z.number(),

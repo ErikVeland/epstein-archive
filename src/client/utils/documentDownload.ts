@@ -17,9 +17,13 @@ export function downloadOriginalDocument(
   documentId: string | number,
   filename?: string | null,
   assetSha256?: string | null,
+  readingCopy = false,
 ): void {
   const link = document.createElement('a');
-  link.href = getOriginalDocumentUrl(documentId, { assetSha256, download: true });
+  link.href =
+    readingCopy && !assetSha256
+      ? `/api/documents/${encodeURIComponent(String(documentId))}/file?variant=reading-copy&download=1`
+      : getOriginalDocumentUrl(documentId, { assetSha256, download: true });
   if (filename) link.download = filename;
   link.rel = 'noopener';
   document.body.appendChild(link);

@@ -42,6 +42,7 @@ import {
 } from '@client/utils/documentDownload';
 
 import { Button, NativeSelect, cn } from '@client/design-system/lib';
+import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
 
 export interface DocEntityRecord {
   id?: string | number;
@@ -653,6 +654,7 @@ export const DocumentModal: React.FC<Props> = ({
     );
   }
 
+  const sourceReview = reviewedPublisherSource(doc.metadata, id, doc.sourceHash);
   const getOriginalDocumentUrl = (): string | null => {
     const targetDocumentId = addressedPassage?.documentId || id;
 
@@ -660,13 +662,15 @@ export const DocumentModal: React.FC<Props> = ({
       if (!addressedPassage?.assetSha256) return null;
     }
 
+    if (!passageId && sourceReview) return sourceReview.originalUrl;
     return buildOriginalDocumentUrl(targetDocumentId, {
       assetSha256: passageId ? addressedPassage?.assetSha256 : undefined,
     });
   };
 
   const downloadOriginalDocument = () => {
-    const sourceUrl = getOriginalDocumentUrl();
+    const sourceUrl =
+      !passageId && sourceReview ? sourceReview.readingCopyUrl : getOriginalDocumentUrl();
     if (!sourceUrl) {
       setBlockedCitationDownloadId(passageId);
       return;
@@ -677,6 +681,7 @@ export const DocumentModal: React.FC<Props> = ({
       addressedPassage?.documentId || id,
       doc.fileName || 'original-document',
       passageId ? addressedPassage?.assetSha256 : undefined,
+      Boolean(!passageId && sourceReview),
     );
   };
 
@@ -849,6 +854,7 @@ export const DocumentModal: React.FC<Props> = ({
                 canReturnToCase={canReturnToCase}
                 handleBackToCase={handleBackToCase}
                 downloadOriginalDocument={downloadOriginalDocument}
+                pinnedEvidence={Boolean(passageId)}
                 onClose={onClose}
               />
               <div className={styles.mobileTabsDropdownContainer}>
@@ -1051,6 +1057,7 @@ export const DocumentModal: React.FC<Props> = ({
               canReturnToCase={canReturnToCase}
               handleBackToCase={handleBackToCase}
               downloadOriginalDocument={downloadOriginalDocument}
+              pinnedEvidence={Boolean(passageId)}
               onClose={onClose}
             />
           }

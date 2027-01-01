@@ -1,4 +1,5 @@
 import React from 'react';
+import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
 import { useQuery } from '@tanstack/react-query';
 import Icon from '@client/components/common/Icon';
 import { ProvenanceBadge } from '@client/components/common/ProvenanceBadge';
@@ -119,6 +120,7 @@ export const ProvenancePanel: React.FC<ProvenancePanelProps> = ({ document }) =>
   const metadata = document?.metadata || {};
   const confidence = readConfidence(document);
   const documentId = document?.id ? String(document.id) : null;
+  const sourceReview = reviewedPublisherSource(metadata, documentId ?? '');
 
   const { data: lineage, isLoading: isLoadingLineage } = useQuery<ProvenanceLineageResponse | null>(
     {
@@ -212,7 +214,10 @@ export const ProvenancePanel: React.FC<ProvenancePanelProps> = ({ document }) =>
                   Status
                 </LqText>
                 <ProvenanceBadge
-                  sourceHash={durableSourcePath !== 'N/A' ? durableSourcePath : undefined}
+                  sourceHash={
+                    sourceReview?.originalSha256 ??
+                    (durableSourcePath !== 'N/A' && !sourceReview ? durableSourcePath : undefined)
+                  }
                   reviewState={mapStatusToReviewState(durableStatus)}
                   showLabel={true}
                 />

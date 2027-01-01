@@ -1,3 +1,4 @@
+import { reviewedPublisherSource } from '@shared/reviewedPublisherSource';
 import React from 'react';
 import Icon from '@client/components/common/Icon';
 import { AddToInvestigationButton } from '@client/components/common/AddToInvestigationButton';
@@ -76,6 +77,7 @@ export const DocumentMetadataRail: React.FC<DocumentMetadataRailProps> = ({
   relatedDocs = [],
   onNavigateToDoc,
 }) => {
+  const sourceReview = reviewedPublisherSource(doc.metadata, doc.id ?? id, doc.sourceHash);
   const [expandedSummary, setExpandedSummary] = React.useState(true);
   const [expandedRelated, setExpandedRelated] = React.useState(false);
   return (
@@ -100,7 +102,7 @@ export const DocumentMetadataRail: React.FC<DocumentMetadataRailProps> = ({
               value={
                 <ProvenanceBadge
                   sourceDocumentId={doc.sourceDocumentId}
-                  sourceHash={doc.sourceHash}
+                  sourceHash={sourceReview ? sourceReview.originalSha256 : doc.sourceHash}
                   reviewState={doc.reviewState}
                   confidence={doc.confidence}
                   extractionMethod={doc.extractionMethod}
@@ -111,10 +113,17 @@ export const DocumentMetadataRail: React.FC<DocumentMetadataRailProps> = ({
             {!!doc.metadata?.source_collection && (
               <HIGSettingsRow label="Collection" value={String(doc.metadata.source_collection)} />
             )}
-            {doc.sourceHash && (
+            {(sourceReview ? sourceReview.originalSha256 : doc.sourceHash) && (
               <HIGSettingsRow
-                label="Source Hash"
-                value={`${doc.sourceHash.slice(0, 8)}...`}
+                label={sourceReview ? 'Original publisher SHA-256' : 'Source Hash'}
+                value={`${(sourceReview?.originalSha256 ?? doc.sourceHash ?? '').slice(0, 12)}...`}
+                isMono
+              />
+            )}
+            {sourceReview?.readingCopySha256 && (
+              <HIGSettingsRow
+                label="Reading copy SHA-256"
+                value={`${sourceReview.readingCopySha256.slice(0, 12)}...`}
                 isMono
               />
             )}
@@ -124,17 +133,19 @@ export const DocumentMetadataRail: React.FC<DocumentMetadataRailProps> = ({
             {threadCount > 0 && (
               <HIGSettingsRow label="Thread Depth" value={`${threadCount} Messages`} />
             )}
-            {doc.originalFileUrl && (
+            {(sourceReview ? sourceReview.originalUrl : doc.originalFileUrl) && (
               <HIGSettingsRow
-                label="DOJ Source"
+                label={sourceReview ? 'Original publisher' : 'DOJ Source'}
                 value={
                   <a
-                    href={doc.originalFileUrl}
+                    href={
+                      (sourceReview ? sourceReview.originalUrl : doc.originalFileUrl) ?? undefined
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.dojLink}
                   >
-                    Open on DOJ
+                    {sourceReview ? 'Open original PDF' : 'Open on DOJ'}
                     <Icon name="ExternalLink" size="xs" />
                   </a>
                 }

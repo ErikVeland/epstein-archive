@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatedSegmentedControl } from '@client/components/common/AnimatedSegmentedControl';
 import Icon from '@client/components/common/Icon';
+import { isReviewedPublisherCopy } from '@shared/reviewedPublisherSource';
 import { prettifyOCRText } from '@client/utils/prettifyOCR';
 import styles from './InvestigationTextRenderer.module.css';
 
@@ -503,7 +504,12 @@ export const InvestigationTextRenderer: React.FC<InvestigationTextRendererProps>
             <LqText variant="xs" color="secondary" className={styles.warningText}>
               OCR data quality is below forensic confidence threshold. Some entities or text may be
               missing. Recommendation: Switch to <strong>Raw</strong> view or open{' '}
-              <strong>Original PDF</strong> for confirmation.
+              <strong>
+                {isReviewedPublisherCopy(document.metadata)
+                  ? 'the original publisher PDF'
+                  : 'Original PDF'}
+              </strong>{' '}
+              for confirmation.
             </LqText>
           </Box>
         </Box>

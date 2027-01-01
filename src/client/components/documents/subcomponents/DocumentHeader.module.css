@@ -319,3 +319,36 @@
   color: var(--risk-critical);
   border-color: color-mix(in srgb, var(--risk-critical) 30%, transparent) !important;
 }
+
+.publisherSource {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  min-width: 0;
+  font-size: var(--type-small, 0.875rem);
+}
+.publisherSource a {
+  color: var(--accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.originalSourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-bold);
+}
+.sourceProvenance {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.sourceProvenance summary {
+  cursor: pointer;
+}
+.sourceProvenance code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

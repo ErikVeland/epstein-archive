@@ -9,6 +9,7 @@ import {
   reviewedPublisherEdition,
   reviewedPublisherDateLabel,
 } from '@client/utils/reviewedPublisherEdition';
+import { isReviewedPublisherCopy } from '@shared/reviewedPublisherSource';
 import { DocumentAnnotationSystem } from '../DocumentAnnotationSystem';
 import { PDFVariantViewer } from '../PDFVariantViewer';
 import { InvestigationTextRenderer } from '../InvestigationTextRenderer';
@@ -211,7 +212,8 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
 
   const hasText = Boolean((cleanText || ocrText).trim());
   const reviewedEdition = reviewedPublisherEdition(doc.metadata);
-  const pdfLabel = reviewedEdition ? 'Screened PDF' : 'Original PDF';
+  const isReadingCopy = isReviewedPublisherCopy(doc.metadata);
+  const pdfLabel = isReadingCopy ? 'Reading copy PDF' : 'Original PDF';
 
   const viewModeOptions = [
     {
@@ -221,19 +223,18 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
     },
     {
       value: 'ocr' as ViewMode,
-      label:
-        reviewedEdition && !reviewedEdition.isOcr
-          ? isMobile
-            ? 'Source'
-            : 'Source Text'
-          : isMobile
-            ? 'OCR'
-            : 'Raw OCR',
+      label: isReadingCopy
+        ? isMobile
+          ? 'Copy text'
+          : 'Unformatted reading-copy text'
+        : isMobile
+          ? 'OCR'
+          : 'Raw OCR',
       icon: 'ScanText' as IconName,
     },
     {
       value: 'pdf' as ViewMode,
-      label: isMobile ? 'PDF' : pdfLabel,
+      label: isMobile && isReadingCopy ? 'Copy PDF' : isMobile ? 'PDF' : pdfLabel,
       icon: 'FileText' as IconName,
     },
     ...(!isMobile
@@ -306,11 +307,11 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
       <Surface variant="glass-highlight" className={styles.emptyTextState}>
         <Icon name="FileText" className={styles.emptyIcon} />
         <LqText color="muted" className={styles.emptyText}>
-          Text extraction is pending for this record. Use the Original PDF view to access the source
-          document.
+          Text extraction is pending for this record. Use the {pdfLabel} view to access the
+          available file.
         </LqText>
         <Button variant="secondary" size="sm" onClick={() => setViewMode('pdf')}>
-          Open Original PDF
+          Open {pdfLabel}
         </Button>
       </Surface>
     </Box>
@@ -401,23 +402,19 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
       <Box className={styles.contentArea}>
         {reviewedEdition && (
           <LqText variant="small" color="muted" className={styles.reviewedEditionNote}>
-            Privacy-screened reading copy · {reviewedEdition.retained} of {reviewedEdition.total}{' '}
-            source pages contain searchable text
+            Archive reading copy
+            {reviewedEdition.withheld > 0 || reviewedEdition.partial > 0
+              ? ' (abridged)'
+              : ' (not the original PDF)'}{' '}
+            · {reviewedEdition.retained} of {reviewedEdition.total} source pages contain searchable
+            text
             {reviewedEdition.partial > 0
               ? ` · ${reviewedEdition.partial} partial (pages ${reviewedEdition.partialPages.join(', ')})`
               : ''}
             {reviewedEdition.withheld > 0 ? ` · ${reviewedEdition.withheld} wholly withheld` : ''}
             {reviewedPublisherDateLabel(doc.metadata) &&
               ` · Published ${reviewedPublisherDateLabel(doc.metadata)}`}
-            {reviewedEdition.source && (
-              <>
-                {' '}
-                ·{' '}
-                <a href={reviewedEdition.source} target="_blank" rel="noopener noreferrer">
-                  Official publication
-                </a>
-              </>
-            )}
+            {' · The full original remains at the publisher, linked above.'}
           </LqText>
         )}
         {(() => {
