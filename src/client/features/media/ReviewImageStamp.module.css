@@ -1,0 +1,18 @@
+.stamp {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: var(--z-content);
+  max-width: calc(100% - var(--space-4));
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg-strong);
+  color: var(--color-danger-400);
+  font-size: var(--type-micro);
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-align: center;
+  pointer-events: none;
+}

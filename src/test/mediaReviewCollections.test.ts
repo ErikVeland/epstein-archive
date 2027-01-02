@@ -3,6 +3,7 @@ import {
   MEDIA_REVIEW_COLLECTIONS,
   reviewCollectionForName,
   reviewCollectionForPath,
+  reviewImageStamp,
 } from '../shared/mediaReviewCollections';
 
 describe('permanent review gallery routes', () => {
@@ -17,5 +18,27 @@ describe('permanent review gallery routes', () => {
     for (const review of Object.values(MEDIA_REVIEW_COLLECTIONS)) {
       expect(review.description.toLowerCase()).toContain('not');
     }
+  });
+});
+
+describe('review image presentation stamps', () => {
+  it('labels existing confirmed fake records but never stamps ordinary or unresolved evidence', () => {
+    expect(reviewImageStamp('Confirmed Fake', {})).toBe('FAKE');
+    expect(reviewImageStamp('Unconfirmed Claims', {})).toBeNull();
+    expect(reviewImageStamp('DOJ Data Set 10', {})).toBeNull();
+    expect(reviewImageStamp(undefined, { source_collection: 'Confirmed Fake' })).toBe('FAKE');
+  });
+  it('distinguishes real miscaptioned images and incorrectly identified portraits', () => {
+    expect(reviewImageStamp('Confirmed Fake', { reviewVerdict: 'misleading_context' })).toBe(
+      'REAL IMAGE · INCORRECT TEXT',
+    );
+    expect(
+      reviewImageStamp('Confirmed Fake', { provenance: { status: 'misleading_context' } }),
+    ).toBe('REAL IMAGE · INCORRECT TEXT');
+    expect(
+      reviewImageStamp('Confirmed Fake', {
+        reviewVerdict: 'Misidentified portrait; misleading legal caption',
+      }),
+    ).toBe('INCORRECT CONTEXT');
   });
 });

@@ -26,3 +26,27 @@ export function reviewCollectionForName(name: string): MediaReviewSlug | null {
     ) ?? null
   );
 }
+
+/** A display label only. It never alters an original image or assigns a new verdict. */
+export function reviewImageStamp(
+  albumName: string | undefined,
+  metadata: Record<string, unknown> | undefined,
+): string | null {
+  const collection =
+    reviewCollectionForName(albumName || '') ??
+    reviewCollectionForName(
+      String(metadata?.source_collection || metadata?.sourceCollection || ''),
+    );
+  if (collection !== 'confirmed-fake') return null;
+  const verdict = String(metadata?.reviewVerdict || '');
+  const provenance = metadata?.provenance;
+  const status =
+    provenance && typeof provenance === 'object' && 'status' in provenance
+      ? String(provenance.status)
+      : '';
+  if (verdict === 'misleading_context' || status === 'misleading_context') {
+    return 'REAL IMAGE · INCORRECT TEXT';
+  }
+  if (/misidentified portrait|misleading legal caption/i.test(verdict)) return 'INCORRECT CONTEXT';
+  return 'FAKE';
+}

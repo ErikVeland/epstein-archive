@@ -1,3 +1,4 @@
+import { ReviewImageStamp } from './ReviewImageStamp';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -131,14 +132,17 @@ const MediaThumbnail: React.FC<{
   }
 
   return (
-    <LazyImage
-      key={image.id}
-      src={`/api/media/images/${image.id}/thumbnail`}
-      alt={image.title}
-      className={className}
-      eager={eager}
-      onError={() => setFailed(true)}
-    />
+    <>
+      <LazyImage
+        key={image.id}
+        src={`/api/media/images/${image.id}/thumbnail`}
+        alt={image.title}
+        className={className}
+        eager={eager}
+        onError={() => setFailed(true)}
+      />
+      <ReviewImageStamp image={image} />
+    </>
   );
 };
 

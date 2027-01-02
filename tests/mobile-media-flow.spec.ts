@@ -59,15 +59,49 @@ test.describe('Mobile media document flow', () => {
       if (url.pathname !== '/api/media/images') return route.fulfill({ json: [] });
       const pageNumber = Number(url.searchParams.get('page') || 1);
       const limit = Number(url.searchParams.get('limit') || 24);
+      const anchor = Number(url.searchParams.get('reviewItemId'));
+      const ordered = anchor
+        ? [
+            ...fixtureRecords.filter((r) => r.id === anchor),
+            ...fixtureRecords.filter((r) => r.id !== anchor),
+          ]
+        : fixtureRecords;
       return route.fulfill({
-        json: fixtureRecords.slice((pageNumber - 1) * limit, pageNumber * limit),
-        headers: { 'X-Total-Count': String(fixtureRecords.length) },
+        json: ordered.slice((pageNumber - 1) * limit, pageNumber * limit),
+        headers: {
+          'X-Total-Count': String(fixtureRecords.length),
+          ...(anchor ? { 'X-Review-Item-Id': String(anchor) } : {}),
+        },
       });
     });
     await page.route('**/api/media/albums', (route) =>
       route.fulfill({ json: [{ id: 7, name: 'Confirmed Fake', imageCount: 25 }] }),
     );
     await page.route('**/api/media/tags', (route) => route.fulfill({ json: [] }));
+  });
+
+  test('opening a non-first review record does not reorder or redirect the viewer', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto('/media/confirmed-fake');
+    if (isMobile) {
+      await page
+        .getByRole('button', { name: 'Open details: Review fixture 3', exact: true })
+        .click();
+    } else {
+      await page.getByRole('img', { name: 'Review fixture 3', exact: true }).click();
+    }
+    const viewer = page.getByRole('dialog', { name: 'Image details' });
+    await expect(page).toHaveURL(/photoId=3$/);
+    await expect(viewer.getByRole('img', { name: 'Review fixture 3', exact: true })).toBeVisible();
+    await expect(viewer.getByTestId('review-image-stamp')).toHaveText('FAKE');
+    await viewer.getByRole('button', { name: 'Next image', exact: true }).click();
+    await expect(page).toHaveURL(/photoId=4$/);
+    await expect(viewer.getByRole('img', { name: 'Review fixture 4', exact: true })).toBeVisible();
+    await viewer.getByRole('button', { name: 'Close viewer' }).click();
+    await expect(viewer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/media\/confirmed-fake$/);
   });
 
   test('global consent reveals a synthetic image in feed and viewer; revocation reapplies barrier', async ({

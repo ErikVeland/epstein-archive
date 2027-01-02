@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -261,13 +261,15 @@ export function usePhotoBrowserData() {
   const navigate = useNavigate();
   const location = useLocation();
   const reviewCollection = reviewCollectionForPath(location.pathname);
-  const requestedReviewItem = reviewCollection
-    ? new URLSearchParams(location.search).get('photoId')
-    : null;
-  const reviewItemId =
-    requestedReviewItem && /^[1-9][0-9]{0,15}$/.test(requestedReviewItem)
-      ? requestedReviewItem
-      : null;
+  // A direct link may prioritize an item outside the first page. Keep that anchor
+  // stable for this collection visit: the viewer replaces photoId as users browse,
+  // and refetching/reordering for each selection shifts the index under the viewer.
+  // MediaAndArticlesTab remounts this browser when the pathname changes.
+  const [reviewItemId] = useState(() => {
+    const requested = reviewCollection ? new URLSearchParams(location.search).get('photoId') : null;
+    return requested && /^[1-9][0-9]{0,15}$/.test(requested) ? requested : null;
+  });
+  const initialPhotoConsumed = useRef(false);
   const [state, dispatch] = useReducer(reducer, undefined, buildInitialState);
   const requestKeyRef = useRef<string | null>(null);
   const loadMoreKeyRef = useRef<string | null>(null);
@@ -353,6 +355,7 @@ export function usePhotoBrowserData() {
         }
 
         const response = await fetch(`/api${endpoint}`, { signal });
+        if (!response.ok) throw new Error(`Media request failed: ${response.status}`);
         const data = await response.json();
         if (signal?.aborted || requestKeyRef.current !== requestKey) return;
 
@@ -371,7 +374,13 @@ export function usePhotoBrowserData() {
           append,
         });
 
-        if (!append && page === 1 && typeof window !== 'undefined') {
+        if (
+          !append &&
+          page === 1 &&
+          !initialPhotoConsumed.current &&
+          typeof window !== 'undefined'
+        ) {
+          initialPhotoConsumed.current = true;
           const photoId = reviewItemId
             ? response.headers.get('X-Review-Item-Id') || reviewItemId
             : new URLSearchParams(window.location.search).get('photoId');

@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.34 - 2027-01-02 - Review image navigation and stamps
+
+### Fixes
+
+- Fix review image navigation by keeping the collection order stable when a viewer updates its share URL.
+- Display explicit review stamps on image cards and in the viewer, distinguishing misleading captions from fabricated images. Original assets and source metadata are unchanged.
+
 ## 22.10.33 - 2027-01-02 - Original catalogue search labels
 
 ### Fixes

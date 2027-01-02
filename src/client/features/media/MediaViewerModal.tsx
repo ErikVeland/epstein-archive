@@ -1,3 +1,4 @@
+import { ReviewImageStamp } from './ReviewImageStamp';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -384,6 +385,7 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
       src={imageSrc}
       alt={currentImage.title}
       onLoad={() => setImageLoading(false)}
+      onError={() => setImageLoading(false)}
       className={cn(
         styles.image,
         isZoomed ? styles.imageZoomed : styles.imageContained,
@@ -516,9 +518,13 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
               className={styles.sensitiveImageStage}
             >
               {displayedImage}
+              {!imageLoading && <ReviewImageStamp image={currentImage} />}
             </SensitiveContent>
           ) : (
-            displayedImage
+            <>
+              {displayedImage}
+              {!imageLoading && <ReviewImageStamp image={currentImage} />}
+            </>
           )}
         </Box>
       </Box>
