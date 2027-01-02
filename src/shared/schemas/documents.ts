@@ -7,6 +7,7 @@ const reviewedSourceSchema = z.object({
   originalUrl: z.string().nullable(),
   alternateOriginalUrl: z.string().optional(),
   originalSha256: z.string().nullable(),
+  originalDigestBasis: z.literal('publisher_attested').optional(),
   readingCopyUrl: z.string(),
   readingCopySha256: z.string().nullable(),
   abridged: z.boolean(),

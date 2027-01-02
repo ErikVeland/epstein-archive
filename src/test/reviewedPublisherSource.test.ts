@@ -82,3 +82,59 @@ describe('reviewed publisher source distinction', () => {
     expect(regular.sourceHash).toBe(copyHash);
   });
 });
+
+describe('official publisher original metadata pointers', () => {
+  const pointer = {
+    ...meta,
+    archive_record_kind: 'official_publisher_original_link',
+    source_original_digest_basis: 'publisher_attested',
+    source_pdf_filename: 'USCOURTS-test.pdf',
+    source_original_size_bytes: 1234,
+  };
+  it('keeps an original-only pointer distinct from a reading copy and states digest basis', () => {
+    const source = reviewedPublisherSource(pointer, 999999, originalHash);
+    expect(source).toEqual({
+      originalOnly: true,
+      publicationUrl: pointer.source_original_url,
+      originalUrl: pointer.publisher_binary_url,
+      originalSha256: originalHash,
+      originalDigestBasis: 'publisher_attested',
+      readingCopyUrl: '',
+      readingCopySha256: null,
+      abridged: false,
+    });
+    const row = {
+      id: 999999,
+      metadata: pointer,
+      contentHash: originalHash,
+      title: 'Official opinion',
+      fileName: 'USCOURTS-test.pdf',
+      content: 'must not be indexed',
+      contentRefined: 'must not be shown',
+      fileUrl: '/legacy/file.pdf',
+    };
+    const detail = mapDocumentDetailDto(row);
+    expect(detail.reviewedSource).toEqual(source);
+    expect(detail.fileUrl).toBe(pointer.publisher_binary_url);
+    expect(detail.originalFileUrl).toBe(pointer.publisher_binary_url);
+    expect(detail.content).toBe('');
+    expect(detail.contentRefined).toBeNull();
+    expect(detail.metadata.source_original_digest_basis).toBe('publisher_attested');
+    expect(mapDocumentListItemDto(row).reviewedSource).toEqual(source);
+  });
+  it('fails closed without official HTTPS and an explicit valid original digest', () => {
+    expect(
+      reviewedPublisherSource(
+        { ...pointer, publisher_binary_url: 'https://example.invalid/a.pdf' },
+        999999,
+      )?.originalUrl,
+    ).toBeNull();
+    expect(
+      reviewedPublisherSource({ ...pointer, source_original_sha256: 'invalid' }, 999999)
+        ?.originalUrl,
+    ).toBeNull();
+    expect(
+      reviewedPublisherSource({ ...pointer, publisher_binary_url: null }, 999999)?.originalUrl,
+    ).toBeNull();
+  });
+});

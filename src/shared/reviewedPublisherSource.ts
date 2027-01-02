@@ -5,6 +5,8 @@ export interface ReviewedPublisherSource {
   originalUrl: string | null;
   alternateOriginalUrl?: string;
   originalSha256: string | null;
+  /** Immutable digest as reported by the official preservation catalogue; not independently hashed bytes. */
+  originalDigestBasis?: 'publisher_attested';
   readingCopyUrl: string;
   readingCopySha256: string | null;
   abridged: boolean;
@@ -58,7 +60,25 @@ export function reviewedPublisherSource(
   documentId: string | number,
   readingCopyHash?: unknown,
 ): ReviewedPublisherSource | null {
-  if (!metadata || !isReviewedPublisherCopy(metadata)) return null;
+  if (!metadata) return null;
+  if (metadata.archive_record_kind === 'official_publisher_original_link') {
+    const originalSha256 = digest(metadata.source_original_sha256);
+    // Metadata-only links are deliberately never interpreted as a reading copy.
+    // Only an explicit official original identity and a publisher URL can be linked.
+    return {
+      originalOnly: true,
+      publicationUrl: officialUrl(metadata.source_original_url),
+      originalUrl: originalSha256 ? officialUrl(metadata.publisher_binary_url) : null,
+      originalSha256,
+      ...(metadata.source_original_digest_basis === 'publisher_attested'
+        ? { originalDigestBasis: 'publisher_attested' as const }
+        : {}),
+      readingCopyUrl: '',
+      readingCopySha256: null,
+      abridged: false,
+    };
+  }
+  if (!isReviewedPublisherCopy(metadata)) return null;
   const originalSha256 = digest(metadata.source_original_sha256);
   const publicationUrl = officialUrl(metadata.source_original_url);
   // Zorro predates publisher_binary_url. The publisher's exact verified original

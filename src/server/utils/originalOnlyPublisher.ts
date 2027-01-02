@@ -10,6 +10,7 @@ const asRecord = (value: unknown): RecordValue | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as RecordValue) : null;
 const metadataKeys = [
   'source_original_sha256',
+  'source_original_digest_basis',
   'source_original_size_bytes',
   'source_original_url',
   'source_pdf_filename',

@@ -8,8 +8,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getDocumentLineage = vi.fn();
 const getDocumentById = vi.fn();
 const getDocuments = vi.fn();
+const metadataGateQuery = vi.fn();
 
 process.env.JWT_SECRET = 'test-secret-for-documents-routes';
+
+vi.mock('../server/db/connection.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../server/db/connection.js')>();
+  return { ...actual, getApiPool: () => ({ query: metadataGateQuery }) };
+});
 
 vi.mock('../server/db/documentsRepository.js', () => ({
   documentsRepository: {
@@ -61,6 +67,8 @@ describe('documentsRoutes lineage endpoint', async () => {
     getDocumentLineage.mockReset();
     getDocumentById.mockReset();
     getDocuments.mockReset();
+    metadataGateQuery.mockReset();
+    metadataGateQuery.mockResolvedValue({ rows: [] });
   });
 
   it('returns lineage payload for a valid document id', async () => {
@@ -164,6 +172,39 @@ describe('documentsRoutes lineage endpoint', async () => {
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe('https://www.govinfo.gov/content/pkg/test/pdf/test.pdf');
   });
+  it('redirects the original-only metadata pointer and blocks content endpoints for new record ids', async () => {
+    const id = 1429999;
+    const metadata = {
+      archive_record_kind: 'official_publisher_original_link',
+      source_original_sha256: 'a'.repeat(64),
+      source_original_digest_basis: 'publisher_attested',
+      publisher_binary_url: 'https://www.govinfo.gov/content/pkg/test/pdf/test.pdf',
+    };
+    getDocumentById.mockResolvedValue({ id, metadata, filePath: null });
+    const app = buildApp();
+    const original = await request(app)
+      .get('/api/documents/' + id + '/file')
+      .redirects(0);
+    expect(original.status).toBe(302);
+    expect(original.headers.location).toBe(metadata.publisher_binary_url);
+    expect((await request(app).get('/api/documents/' + id + '/file?variant=dirty')).status).toBe(
+      410,
+    );
+    expect(
+      (await request(app).get('/api/documents/' + id + '/file?assetSha256=' + 'b'.repeat(64)))
+        .status,
+    ).toBe(410);
+    metadataGateQuery.mockResolvedValue({ rows: [{ kind: metadata.archive_record_kind }] });
+    for (const route of ['pages', 'context', 'lineage', 'annotations', 'claims', 'redactions']) {
+      expect((await request(app).get('/api/documents/' + id + '/' + route)).status).toBe(410);
+    }
+    expect(metadataGateQuery).toHaveBeenCalledWith(
+      expect.stringContaining("metadata_json->>'archive_record_kind'"),
+      [String(id)],
+    );
+    expect(getDocumentLineage).not.toHaveBeenCalled();
+  });
+
   it('fails closed when a reviewed reading copy has no verified original link', async () => {
     getDocumentById.mockResolvedValue({
       id: 42,

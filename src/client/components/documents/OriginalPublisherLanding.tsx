@@ -62,7 +62,10 @@ export function OriginalPublisherLanding({
       <details>
         <summary>Source provenance</summary>
         <p>
-          Original publisher SHA-256: <code>{source.originalSha256 ?? 'Not verified'}</code>
+          {source.originalDigestBasis === 'publisher_attested'
+            ? 'Publisher-attested SHA-256 (original bytes not independently hashed):'
+            : 'Original publisher SHA-256:'}{' '}
+          <code>{source.originalSha256 ?? 'Not verified'}</code>
         </p>
         {source.publicationUrl && (
           <a href={source.publicationUrl} target="_blank" rel="noopener noreferrer">

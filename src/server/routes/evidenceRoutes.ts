@@ -17,7 +17,7 @@ import { logAudit } from '../utils/auditLogger.js';
 import { authenticateRequest, requireRole, AuthRequest } from '../auth/middleware.js';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
-import { isReviewedPublisherCopy } from '../../shared/reviewedPublisherSource.js';
+import { isOriginalOnlyPublisherDocument } from '../../shared/reviewedPublisherSource.js';
 import { mapDocumentDetailDto } from '../mappers/documentsDtoMapper.js';
 
 interface RequestWithId extends Request {
@@ -320,7 +320,8 @@ router.get('/:id', validate(evidenceIdSchema), async (req: Request, res: Respons
     const metadata = readRecord(evidence.metadata);
     // A reviewed publisher edition uses the same guarded provenance/entity projection
     // as its canonical document route, not the legacy evidence response.
-    if (isReviewedPublisherCopy(metadata)) return res.json(mapDocumentDetailDto(evidence));
+    if (isOriginalOnlyPublisherDocument(id, metadata))
+      return res.json(mapDocumentDetailDto(evidence));
     const canonical = {
       ...evidence,
       id: String(evidence.id ?? id),

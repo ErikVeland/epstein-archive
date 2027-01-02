@@ -352,17 +352,37 @@ router.get(
 );
 
 // Original publisher editions retain document metadata and source link only.
-router.use('/:id', (req, res, next) => {
-  if (
-    isKnownOriginalOnlyPublisherDocument(req.params.id) &&
-    !['/', '/file', '/related'].includes(req.path)
-  ) {
-    return res
-      .status(410)
-      .setHeader('Cache-Control', 'no-store')
-      .json({ error: 'Only the complete original publisher document is public for this record.' });
+router.use('/:id', async (req, res, next) => {
+  if (['/', '/file', '/related'].includes(req.path)) return next();
+  try {
+    const id = req.params.id;
+    // Use a primary-key metadata-only query for future pointer records, not
+    // a read of the source body or any local file. Historical 25 retain the fast gate.
+    let originalOnly = isKnownOriginalOnlyPublisherDocument(id);
+    if (!originalOnly && /^\d+$/.test(id) && Number.isSafeInteger(Number(id))) {
+      const row = (
+        await getApiPool().query<{ kind: string | null }>(
+          "SELECT metadata_json->>'archive_record_kind' AS kind FROM documents WHERE id = $1",
+          [id],
+        )
+      ).rows[0];
+      originalOnly =
+        row?.kind === 'official_publisher_original_link' ||
+        row?.kind === 'official_publisher_privacy_screened_reading_copy' ||
+        row?.kind === 'official_report_privacy_screened_reading_copy';
+    }
+    if (originalOnly) {
+      return res
+        .status(410)
+        .setHeader('Cache-Control', 'no-store')
+        .json({
+          error: 'Only the complete original publisher document is public for this record.',
+        });
+    }
+    next();
+  } catch (error) {
+    next(error);
   }
-  next();
 });
 
 // GET /api/documents/:id/context
