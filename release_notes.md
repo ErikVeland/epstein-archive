@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.33 - 2027-01-02 - Original catalogue search labels
+
+### Fixes
+
+- Legacy search and document projections use the verified original catalogue title and publisher filename for the 25 official source records, never the withdrawn derivative filename.
+
 ## 22.10.32 - 2027-01-02 - Official original source records
 
 ### Fixes

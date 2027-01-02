@@ -26,7 +26,7 @@ export const mapUnifiedSearchResponseDto = (
           | string
           | number,
         title: isKnownOriginalOnlyPublisherDocument(d.id)
-          ? originalPublisherTitle(d.title)
+          ? originalPublisherTitle(d.title, d.id)
           : String(d.title || ''),
         fileName: d.fileName ? String(d.fileName) : undefined,
         filePath: d.filePath ? String(d.filePath) : undefined,

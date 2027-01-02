@@ -77,9 +77,9 @@ export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentLi
     : {}),
   id: String(doc.id || ''),
   fileName: sourceReview(doc)
-    ? originalPublisherFilename(doc.metadata, sourceReview(doc)!.originalUrl)
+    ? originalPublisherFilename(doc.metadata, sourceReview(doc)!.originalUrl, doc.id)
     : String(doc.fileName || ''),
-  title: sourceReview(doc) ? originalPublisherTitle(mappedTitle(doc)) : mappedTitle(doc),
+  title: sourceReview(doc) ? originalPublisherTitle(mappedTitle(doc), doc.id) : mappedTitle(doc),
   fileType: String(doc.fileType || 'unknown'),
   fileSize: Number(doc.fileSize || 0),
   dateCreated: mappedDocumentDate(doc),
@@ -235,13 +235,13 @@ export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDeta
       : 'not_reviewed',
   id: String(doc.id || ''),
   fileName: sourceReview(doc)
-    ? originalPublisherFilename(doc.metadata, sourceReview(doc)!.originalUrl)
+    ? originalPublisherFilename(doc.metadata, sourceReview(doc)!.originalUrl, doc.id)
     : String(doc.fileName || doc.file_name || ''),
   filePath: sourceReview(doc) ? null : typeof doc.filePath === 'string' ? doc.filePath : null,
   fileType: String(doc.fileType || doc.file_type || 'unknown'),
   fileSize: Number(doc.fileSize || doc.file_size || 0),
   dateCreated: mappedDocumentDate(doc),
-  title: sourceReview(doc) ? originalPublisherTitle(mappedTitle(doc)) : mappedTitle(doc),
+  title: sourceReview(doc) ? originalPublisherTitle(mappedTitle(doc), doc.id) : mappedTitle(doc),
   content: sourceReview(doc) ? '' : String(doc.content || ''),
   contentRefined: sourceReview(doc)
     ? null

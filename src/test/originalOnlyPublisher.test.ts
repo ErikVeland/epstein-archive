@@ -14,7 +14,7 @@ const metadata = {
   derivative_provenance: { sourceText: 'edited fixture' },
 };
 const row = {
-  id: '1429933',
+  id: '42',
   title: 'Official report (screened excerpts)',
   fileName: 'privacy-screened-reading-copy.pdf',
   content: '[privacy review] edited fixture',
@@ -75,6 +75,16 @@ describe('public original-only source policy', () => {
       });
       expect(JSON.stringify(out)).not.toContain('edited fixture');
       expect(JSON.stringify(out)).not.toContain('reading-copies');
+      expect(
+        JSON.stringify(
+          sanitizeOriginalOnlyPublicOutput({
+            id,
+            title: 'Privacy-Screened-Reading-Copy.pdf',
+            fileName: 'Privacy-Screened-Reading-Copy.pdf',
+            snippet: 'edited fixture',
+          }),
+        ),
+      ).not.toMatch(/privacy-screened|reading-copy/i);
     }
   });
 });

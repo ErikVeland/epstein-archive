@@ -1,6 +1,7 @@
 import {
   isOriginalOnlyPublisherDocument,
   originalPublisherTitle,
+  originalPublisherCatalogueLabel,
   publicOriginalPublisherSource,
   reviewedPublisherSource,
 } from '../../shared/reviewedPublisherSource.js';
@@ -31,7 +32,13 @@ export function publicOriginalMetadata(metadata: unknown): RecordValue {
     ...Object.fromEntries(metadataKeys.filter((k) => m[k] !== undefined).map((k) => [k, m[k]])),
   };
 }
-export function originalPublisherFilename(metadata: unknown, originalUrl: string | null): string {
+export function originalPublisherFilename(
+  metadata: unknown,
+  originalUrl: string | null,
+  id?: unknown,
+): string {
+  const catalogue = originalPublisherCatalogueLabel(id);
+  if (catalogue) return catalogue.fileName;
   const m = asRecord(metadata);
   if (typeof m?.source_pdf_filename === 'string') return m.source_pdf_filename;
   if (originalUrl) {
@@ -215,9 +222,9 @@ export function sanitizeOriginalOnlyPublicOutput(value: unknown): unknown {
       if (key === 'metadata' || key === 'metadataJson' || key === 'metadata_json')
         result[key] = publicOriginalMetadata(meta);
       else if (key === 'title' || key === 'documentTitle' || key === 'document_title')
-        result[key] = originalPublisherTitle(item);
+        result[key] = originalPublisherTitle(item, id ?? obj.id);
       else if (key === 'fileName' || key === 'filename' || key === 'file_name')
-        result[key] = originalPublisherFilename(meta, originalUrl);
+        result[key] = originalPublisherFilename(meta, originalUrl, id ?? obj.id);
       else if (key === 'fileUrl' || key === 'originalFileUrl') result[key] = originalUrl;
       else if (key === 'reviewedSource')
         result[key] = source
