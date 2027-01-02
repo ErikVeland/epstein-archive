@@ -120,9 +120,11 @@ export const DocumentCard = React.forwardRef<HTMLElement, DocumentCardProps>(fun
             <Box className={styles.iconBox}>{iconElement}</Box>
             <LqText variant="xs" weight="bold" color="muted" className={styles.typeLabel}>
               {sourceReview
-                ? sourceReview.abridged
-                  ? 'Abridged reading copy'
-                  : 'Reading copy'
+                ? sourceReview.originalOnly
+                  ? 'Official original'
+                  : sourceReview.abridged
+                    ? 'Abridged reading copy'
+                    : 'Reading copy'
                 : document.sourceType || document.evidenceType || document.fileType}
             </LqText>
           </Flex>

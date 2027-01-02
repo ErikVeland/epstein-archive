@@ -1,4 +1,8 @@
 import {
+  publicOriginalMetadata,
+  originalPublisherFilename,
+} from '../utils/originalOnlyPublisher.js';
+import {
   ZORRO_ORIGINAL_DOCUMENT_ID,
   ZORRO_ORIGINAL_SHA256,
   validatedOriginalSourceEntityCitations,
@@ -10,7 +14,11 @@ import type {
   PublicDocumentEntityLinkDto,
 } from '@shared/dto/documents';
 import { mapProvenanceFieldsDto } from './provenanceDtoMapper.js';
-import { reviewedPublisherSource } from '../../shared/reviewedPublisherSource.js';
+import {
+  reviewedPublisherSource,
+  publicOriginalPublisherSource,
+  originalPublisherTitle,
+} from '../../shared/reviewedPublisherSource.js';
 
 const sourceReview = (doc: Record<string, unknown>) =>
   reviewedPublisherSource(
@@ -62,17 +70,23 @@ const mappedTitle = (doc: Record<string, unknown>): string =>
 export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentListItemDto => ({
   ...mapProvenanceFieldsDto(doc),
   ...(sourceReview(doc)
-    ? { reviewedSource: sourceReview(doc)!, sourceHash: sourceReview(doc)!.originalSha256 }
+    ? {
+        reviewedSource: publicOriginalPublisherSource(sourceReview(doc)!),
+        sourceHash: sourceReview(doc)!.originalSha256,
+      }
     : {}),
   id: String(doc.id || ''),
-  fileName: String(doc.fileName || ''),
-  title: mappedTitle(doc),
+  fileName: sourceReview(doc)
+    ? originalPublisherFilename(doc.metadata, sourceReview(doc)!.originalUrl)
+    : String(doc.fileName || ''),
+  title: sourceReview(doc) ? originalPublisherTitle(mappedTitle(doc)) : mappedTitle(doc),
   fileType: String(doc.fileType || 'unknown'),
   fileSize: Number(doc.fileSize || 0),
   dateCreated: mappedDocumentDate(doc),
   evidenceType: String(doc.evidenceType || 'document'),
-  metadata:
-    typeof doc.metadata === 'object' && doc.metadata !== null
+  metadata: sourceReview(doc)
+    ? publicOriginalMetadata(doc.metadata)
+    : typeof doc.metadata === 'object' && doc.metadata !== null
       ? {
           ...(doc.metadata as Record<string, unknown>),
           ...(doc.matchReason ? { matchReason: String(doc.matchReason) } : {}),
@@ -80,14 +94,15 @@ export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentLi
       : doc.matchReason
         ? { matchReason: String(doc.matchReason) }
         : {},
-  aiSummary:
-    typeof doc.aiSummary === 'string'
+  aiSummary: sourceReview(doc)
+    ? null
+    : typeof doc.aiSummary === 'string'
       ? doc.aiSummary
       : typeof doc.ai_summary === 'string'
         ? doc.ai_summary
         : null,
   redFlagRating: Number(doc.redFlagRating || 0),
-  wordCount: Number(doc.wordCount || 0),
+  wordCount: sourceReview(doc) ? 0 : Number(doc.wordCount || 0),
   entitiesCount: Number(doc.entitiesCount || 0),
   keyEntities: Array.isArray(doc.keyEntities)
     ? doc.keyEntities.map((v: unknown) => {
@@ -101,9 +116,9 @@ export const mapDocumentListItemDto = (doc: Record<string, unknown>): DocumentLi
       })
     : [],
   sourceType: String(doc.sourceType || ''),
-  previewText: String(doc.previewText || doc.snippet || ''),
-  previewKind: String(doc.previewKind || 'fallback'),
-  whyFlagged: String(doc.whyFlagged || ''),
+  previewText: sourceReview(doc) ? '' : String(doc.previewText || doc.snippet || ''),
+  previewKind: sourceReview(doc) ? 'fallback' : String(doc.previewKind || 'fallback'),
+  whyFlagged: sourceReview(doc) ? '' : String(doc.whyFlagged || ''),
   unredactionAttempted: Boolean(doc.unredactionAttempted),
   unredactionSucceeded: Boolean(doc.unredactionSucceeded),
   redactionCoverageBefore:
@@ -199,7 +214,10 @@ function mapPublishedEntityLinks(doc: Record<string, unknown>): PublicDocumentEn
 export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDetailDto => ({
   ...mapProvenanceFieldsDto(doc),
   ...(sourceReview(doc)
-    ? { reviewedSource: sourceReview(doc)!, sourceHash: sourceReview(doc)!.originalSha256 }
+    ? {
+        reviewedSource: publicOriginalPublisherSource(sourceReview(doc)!),
+        sourceHash: sourceReview(doc)!.originalSha256,
+      }
     : {}),
   entities: mapPublishedEntityLinks(doc),
   ...(String(doc.id) === ZORRO_ORIGINAL_DOCUMENT_ID &&
@@ -216,21 +234,33 @@ export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDeta
       ? 'reviewed'
       : 'not_reviewed',
   id: String(doc.id || ''),
-  fileName: String(doc.fileName || doc.file_name || ''),
-  filePath: typeof doc.filePath === 'string' ? doc.filePath : null,
+  fileName: sourceReview(doc)
+    ? originalPublisherFilename(doc.metadata, sourceReview(doc)!.originalUrl)
+    : String(doc.fileName || doc.file_name || ''),
+  filePath: sourceReview(doc) ? null : typeof doc.filePath === 'string' ? doc.filePath : null,
   fileType: String(doc.fileType || doc.file_type || 'unknown'),
   fileSize: Number(doc.fileSize || doc.file_size || 0),
   dateCreated: mappedDocumentDate(doc),
-  title: mappedTitle(doc),
-  content: String(doc.content || ''),
-  contentRefined: typeof doc.contentRefined === 'string' ? doc.contentRefined : null,
-  contentPreview: typeof doc.contentPreview === 'string' ? doc.contentPreview : null,
-  metadata:
-    typeof doc.metadata === 'object' && doc.metadata !== null
+  title: sourceReview(doc) ? originalPublisherTitle(mappedTitle(doc)) : mappedTitle(doc),
+  content: sourceReview(doc) ? '' : String(doc.content || ''),
+  contentRefined: sourceReview(doc)
+    ? null
+    : typeof doc.contentRefined === 'string'
+      ? doc.contentRefined
+      : null,
+  contentPreview: sourceReview(doc)
+    ? null
+    : typeof doc.contentPreview === 'string'
+      ? doc.contentPreview
+      : null,
+  metadata: sourceReview(doc)
+    ? publicOriginalMetadata(doc.metadata)
+    : typeof doc.metadata === 'object' && doc.metadata !== null
       ? (doc.metadata as Record<string, unknown>)
       : {},
-  aiSummary:
-    typeof doc.aiSummary === 'string'
+  aiSummary: sourceReview(doc)
+    ? null
+    : typeof doc.aiSummary === 'string'
       ? doc.aiSummary
       : typeof doc.ai_summary === 'string'
         ? doc.ai_summary
@@ -238,8 +268,11 @@ export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDeta
   evidenceType: String(doc.evidenceType || doc.evidence_type || 'document'),
   redFlagRating: Number(doc.redFlagRating || doc.red_flag_rating || 0),
   sourceCollection: typeof doc.sourceCollection === 'string' ? doc.sourceCollection : null,
-  fileUrl:
-    sourceReview(doc)?.readingCopyUrl ?? (typeof doc.fileUrl === 'string' ? doc.fileUrl : null),
+  fileUrl: sourceReview(doc)
+    ? sourceReview(doc)!.originalUrl
+    : typeof doc.fileUrl === 'string'
+      ? doc.fileUrl
+      : null,
   originalFileUrl: sourceReview(doc)
     ? sourceReview(doc)!.originalUrl
     : typeof doc.originalFileUrl === 'string'

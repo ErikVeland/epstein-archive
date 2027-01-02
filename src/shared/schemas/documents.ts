@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { provenanceSchema } from './provenance';
 
 const reviewedSourceSchema = z.object({
+  originalOnly: z.boolean().optional(),
   publicationUrl: z.string().nullable(),
   originalUrl: z.string().nullable(),
   alternateOriginalUrl: z.string().optional(),

@@ -1,0 +1,23 @@
+.landing {
+  margin: var(--space-6) auto;
+  max-width: 60ch;
+  padding: var(--space-4);
+}
+.landing p {
+  margin-block: var(--space-3);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.originalLink {
+  display: inline-block;
+  padding: var(--space-3) var(--space-4);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+.landing details {
+  margin-block-start: var(--space-4);
+  overflow-wrap: anywhere;
+}

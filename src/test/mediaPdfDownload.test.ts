@@ -29,6 +29,21 @@ afterAll(() => {
 });
 
 describe('media PDF downloads', () => {
+  it('withdraws private derivative PDFs from the legacy path route without modifying bytes', async () => {
+    const dir = path.resolve('data', 'reading-copies');
+    mkdirSync(dir, { recursive: true });
+    const fixture = mkdtempSync(path.join(dir, 'withdrawn-test-'));
+    const copy = path.join(fixture, 'copy.pdf');
+    writeFileSync(copy, pdf);
+    try {
+      const response = await request(buildApp()).get('/api/media/pdf').query({ filePath: copy });
+      expect(response.status).toBe(410);
+      expect(readFileSync(copy)).toEqual(pdf);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  });
+
   it('serves a preserved source PDF as an attachment with its filename', async () => {
     const response = await request(buildApp()).head('/api/media/pdf').query({
       filePath,

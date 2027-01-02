@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.32 - 2027-01-02 - Official original source records
+
+### Fixes
+
+- Official publisher records open the complete unmodified publisher original, with only catalogue metadata and exact source-page links in the archive UI. Withdraw archived derivative PDFs, text, snippets and historical file delivery from public routes; retain internal evidence and provenance without substitution or deletion.
+
 ## 22.10.31 - 2027-01-02 - Internal original-page citation navigation
 
 ### Fixes

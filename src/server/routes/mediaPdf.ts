@@ -33,6 +33,18 @@ router.get('/pdf', mediaStreamLimiter, validate(pdfQuerySchema), async (req, res
     if (canonical !== dataRoot && !canonical.startsWith(normalizedRoot)) {
       return res.status(403).json({ error: 'Access denied' });
     }
+    // Defend the legacy path-based PDF endpoint as well as document-ID routes.
+    // These privately retained derivative assets are no longer public delivery objects.
+    const privateReadingCopies = path.resolve(dataRoot, 'reading-copies') + path.sep;
+    if (
+      canonical.startsWith(privateReadingCopies) ||
+      path.resolve(rawPath).startsWith(privateReadingCopies)
+    ) {
+      return res
+        .status(410)
+        .setHeader('Cache-Control', 'no-store')
+        .json({ error: 'The requested archival asset is not publicly available.' });
+    }
     res.type('application/pdf');
     if (req.query.download) {
       const filename = path.basename(canonical).replace(/["\r\n]/g, '') || 'document.pdf';

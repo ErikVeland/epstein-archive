@@ -1,3 +1,4 @@
+import { isKnownOriginalOnlyPublisherDocument } from '@shared/reviewedPublisherSource';
 import React from 'react';
 import Icon from '@client/components/common/Icon';
 import { ProvenanceBadge } from '@client/components/common/ProvenanceBadge';
@@ -55,6 +56,7 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
 }) => {
   const source =
     doc.reviewedSource ?? reviewedPublisherSource(doc.metadata, doc.id ?? '', doc.sourceHash);
+  const originalOnly = source?.originalOnly || isKnownOriginalOnlyPublisherDocument(doc.id);
   const downloadLabel = pinnedEvidence
     ? 'Download pinned evidence asset'
     : source
@@ -97,7 +99,7 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
               showLabel={false}
             />
           </Flex>
-          {source && (
+          {source && !originalOnly && (
             <div className={styles.publisherSource}>
               {source.originalUrl ? (
                 <a
@@ -143,13 +145,15 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
       </Flex>
 
       <Flex align="center" gap="sm" className={styles.controls}>
-        <SearchField
-          placeholder="Find in record..."
-          value={localSearchTerm}
-          onChange={(e) => setLocalSearchTerm(e.target.value)}
-          density="comfortable"
-          rootClassName={styles.searchFieldRoot}
-        />
+        {!originalOnly && (
+          <SearchField
+            placeholder="Find in record..."
+            value={localSearchTerm}
+            onChange={(e) => setLocalSearchTerm(e.target.value)}
+            density="comfortable"
+            rootClassName={styles.searchFieldRoot}
+          />
+        )}
 
         {canReturnToCase && (
           <Button unstyled onClick={handleBackToCase} className={styles.backButton}>
@@ -157,15 +161,17 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
             <span className={styles.backButtonLabel}>Case</span>
           </Button>
         )}
-        <Button
-          unstyled
-          onClick={downloadOriginalDocument}
-          className={`${styles.iconButton} ${styles.downloadButton}`}
-          title={downloadLabel}
-          aria-label={downloadLabel}
-        >
-          <Icon name="Download" size="md" />
-        </Button>
+        {!originalOnly && (
+          <Button
+            unstyled
+            onClick={downloadOriginalDocument}
+            className={`${styles.iconButton} ${styles.downloadButton}`}
+            title={downloadLabel}
+            aria-label={downloadLabel}
+          >
+            <Icon name="Download" size="md" />
+          </Button>
+        )}
         <CloseButton onClick={onClose} size="md" label="Close" className={styles.closeButton} />
       </Flex>
     </Box>

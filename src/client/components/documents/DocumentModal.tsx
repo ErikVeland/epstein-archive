@@ -1,3 +1,8 @@
+import { OriginalPublisherLanding } from './OriginalPublisherLanding';
+import {
+  isKnownOriginalOnlyPublisherDocument,
+  publicOriginalPublisherSource,
+} from '@shared/reviewedPublisherSource';
 import { type OriginalSourceEntityCitation } from '@shared/reviewedOriginalEntityCitations';
 import { OriginalSourceCitations } from './OriginalSourceCitations';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -417,7 +422,14 @@ export const DocumentModal: React.FC<Props> = ({
 
   const viewerTabs = useMemo(
     () =>
-      BASE_VIEWER_TABS.map((tab) => {
+      BASE_VIEWER_TABS.filter(
+        (tab) =>
+          !isKnownOriginalOnlyPublisherDocument(id) ||
+          ['viewer', 'entities', 'provenance'].includes(tab.key),
+      ).map((tab) => {
+        if (isKnownOriginalOnlyPublisherDocument(id) || doc?.reviewedSource?.originalOnly) {
+          return tab.key === 'viewer' ? { ...tab, label: 'Original document' } : tab;
+        }
         if (tab.key !== 'viewer' || hasAnyText) return tab;
 
         const isVisual = isVisualMediaItem(doc as Parameters<typeof isVisualMediaItem>[0]);
@@ -439,7 +451,7 @@ export const DocumentModal: React.FC<Props> = ({
           ),
         };
       }),
-    [hasAnyText, doc],
+    [hasAnyText, doc, id],
   );
 
   const { modalRef } = useModalFocusTrap({ isActive: true && !isMobile, onEscape: onClose });
@@ -661,8 +673,20 @@ export const DocumentModal: React.FC<Props> = ({
     );
   }
 
-  const sourceReview =
+  const rawSourceReview =
     doc.reviewedSource ?? reviewedPublisherSource(doc.metadata, id, doc.sourceHash);
+  const sourceReview = isKnownOriginalOnlyPublisherDocument(id)
+    ? publicOriginalPublisherSource(
+        rawSourceReview ?? {
+          publicationUrl: null,
+          originalUrl: null,
+          originalSha256: null,
+          readingCopyUrl: '',
+          readingCopySha256: null,
+          abridged: false,
+        },
+      )
+    : rawSourceReview;
   const getOriginalDocumentUrl = (): string | null => {
     const targetDocumentId = addressedPassage?.documentId || id;
 
@@ -678,7 +702,11 @@ export const DocumentModal: React.FC<Props> = ({
 
   const downloadOriginalDocument = () => {
     const sourceUrl =
-      !passageId && sourceReview ? sourceReview.readingCopyUrl : getOriginalDocumentUrl();
+      !passageId && sourceReview?.originalOnly
+        ? sourceReview.originalUrl
+        : !passageId && sourceReview
+          ? sourceReview.readingCopyUrl
+          : getOriginalDocumentUrl();
     if (!sourceUrl) {
       setBlockedCitationDownloadId(passageId);
       return;
@@ -745,6 +773,16 @@ export const DocumentModal: React.FC<Props> = ({
           </Box>
         )}
         {(() => {
+          if (sourceReview?.originalOnly && activeTab !== 'entities') {
+            return (
+              <OriginalPublisherLanding
+                id={id}
+                source={sourceReview}
+                metadata={doc.metadata}
+                pinned={Boolean(passageId)}
+              />
+            );
+          }
           switch (activeTab) {
             case 'viewer':
               return (

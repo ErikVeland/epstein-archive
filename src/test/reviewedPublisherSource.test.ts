@@ -58,7 +58,7 @@ describe('reviewed publisher source distinction', () => {
     ).toBeNull();
     expect(reviewedPublisherSource(meta, 42, originalHash)?.readingCopySha256).toBeNull();
   });
-  it('maps publisher original and reading-copy URLs into explicit API fields, leaving normal records alone', () => {
+  it('publishes only original URL and hash; preserves normal records', () => {
     const row = {
       id: 42,
       metadata: meta,
@@ -68,9 +68,10 @@ describe('reviewed publisher source distinction', () => {
     };
     const detail = mapDocumentDetailDto(row);
     expect(detail.originalFileUrl).toBe(meta.publisher_binary_url);
-    expect(detail.fileUrl).toBe('/api/documents/42/file?variant=reading-copy');
+    expect(detail.fileUrl).toBe(meta.publisher_binary_url);
     expect(detail.reviewedSource?.originalSha256).toBe(originalHash);
-    expect(detail.reviewedSource?.readingCopySha256).toBe(copyHash);
+    expect(detail.reviewedSource?.readingCopySha256).toBeNull();
+    expect(detail.reviewedSource?.originalOnly).toBe(true);
     expect(detail.sourceHash).toBe(originalHash);
     expect(mapDocumentListItemDto(row).sourceHash).toBe(originalHash);
     expect(mapDocumentListItemDto(row).reviewedSource?.originalUrl).toBe(meta.publisher_binary_url);

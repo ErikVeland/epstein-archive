@@ -1,5 +1,6 @@
 /** A screened reading asset and the publisher's immutable original are different files. */
 export interface ReviewedPublisherSource {
+  originalOnly?: boolean;
   publicationUrl: string | null;
   originalUrl: string | null;
   alternateOriginalUrl?: string;
@@ -89,4 +90,39 @@ export function reviewedPublisherSource(
       Number(metadata.withheld_source_page_count) > 0 ||
       Number(metadata.partial_source_page_count) > 0,
   };
+}
+
+/** These exact verified publisher records have been withdrawn from public derivative delivery. */
+export function isKnownOriginalOnlyPublisherDocument(id: unknown): boolean {
+  const value = typeof id === 'number' || typeof id === 'string' ? Number(id) : NaN;
+  return Number.isSafeInteger(value) && value >= 1429932 && value <= 1429956;
+}
+export function isOriginalOnlyPublisherDocument(
+  id: unknown,
+  metadata?: Record<string, unknown> | null,
+): boolean {
+  return (
+    isKnownOriginalOnlyPublisherDocument(id) ||
+    isReviewedPublisherCopy(metadata) ||
+    metadata?.archive_record_kind === 'official_publisher_original_link'
+  );
+}
+export function publicOriginalPublisherSource(
+  source: ReviewedPublisherSource,
+): ReviewedPublisherSource {
+  return {
+    ...source,
+    originalOnly: true,
+    readingCopyUrl: '',
+    readingCopySha256: null,
+    abridged: false,
+  };
+}
+export function originalPublisherTitle(value: unknown): string {
+  return String(value ?? '')
+    .replace(
+      /\s*\((?:privacy-screened|reviewed|screened|official slip-law reading copy|reading copy)[^)]*\)\s*$/i,
+      '',
+    )
+    .trim();
 }

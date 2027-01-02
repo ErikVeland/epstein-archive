@@ -1,5 +1,8 @@
 import express from 'express';
-import { reviewedPublisherSource } from '../../shared/reviewedPublisherSource.js';
+import {
+  reviewedPublisherSource,
+  isKnownOriginalOnlyPublisherDocument,
+} from '../../shared/reviewedPublisherSource.js';
 import { documentsRepository } from '../db/documentsRepository.js';
 import { documentPagesRepository } from '../db/documentPagesRepository.js';
 import { documentAnnotationsRepository } from '../db/documentAnnotationsRepository.js';
@@ -348,6 +351,20 @@ router.get(
   },
 );
 
+// Original publisher editions retain document metadata and source link only.
+router.use('/:id', (req, res, next) => {
+  if (
+    isKnownOriginalOnlyPublisherDocument(req.params.id) &&
+    !['/', '/file', '/related'].includes(req.path)
+  ) {
+    return res
+      .status(410)
+      .setHeader('Cache-Control', 'no-store')
+      .json({ error: 'Only the complete original publisher document is public for this record.' });
+  }
+  next();
+});
+
 // GET /api/documents/:id/context
 router.get('/:id/context', validate(documentContextSchema), async (req, res, next) => {
   try {
@@ -687,10 +704,15 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
       (doc as unknown as Record<string, unknown>).contentHash ??
         (doc as unknown as Record<string, unknown>).sourceHash,
     );
-    if (sourceReview && !requestedAssetSha256 && variant === 'original') {
+    if (sourceReview || isKnownOriginalOnlyPublisherDocument(id)) {
+      res.setHeader('Cache-Control', 'no-store');
+      if (requestedAssetSha256 || (req.query.variant !== undefined && variant !== 'original'))
+        return res
+          .status(410)
+          .json({ error: 'The requested archival asset is not publicly available.' });
       // Explicit original means the full publisher file, never our reading derivative.
       // No proxy or embedding; users navigate straight to the publisher.
-      if (!sourceReview.originalUrl)
+      if (!sourceReview?.originalUrl)
         return res.status(404).json({ error: 'Verified original publisher file URL unavailable' });
       res.setHeader('Referrer-Policy', 'no-referrer');
       return res.redirect(302, sourceReview.originalUrl);
@@ -876,17 +898,7 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
           metadata.cleaned_path_refined,
         ]);
 
-    const variants = {
-      dirty:
-        sourceReview && !pinnedAsset
-          ? typeof docAny.filePath === 'string' &&
-            /^data\/reading-copies\/[^/]+\.pdf$/.test(docAny.filePath)
-            ? docAny.filePath
-            : ''
-          : dirtyPath,
-      original: originalPath,
-      cleaned: cleanedPath,
-    };
+    const variants = { dirty: dirtyPath, original: originalPath, cleaned: cleanedPath };
     const variantUrls = {
       dirty: dirtyUrl,
       original: originalUrl,
@@ -981,20 +993,11 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
     };
 
     // Attempt resolution with fallback
-    const primaryVariant = (
-      sourceReview && !pinnedAsset ? 'dirty' : variant
-    ) as keyof typeof variants;
+    const primaryVariant = variant as keyof typeof variants;
     const variantOrder: (keyof typeof variants)[] = pinnedAsset ? ['original'] : [primaryVariant];
-    if (!pinnedAsset && !sourceReview && primaryVariant === 'original')
-      variantOrder.push('dirty', 'cleaned');
-    else if (!pinnedAsset && !sourceReview && primaryVariant === 'cleaned')
-      variantOrder.push('dirty', 'original');
-    else if (!pinnedAsset && !sourceReview) variantOrder.push('original', 'cleaned');
-    if (sourceReview)
-      res.setHeader(
-        'X-Archive-Asset-Kind',
-        pinnedAsset ? 'pinned-evidence-asset' : 'screened-reading-copy',
-      );
+    if (!pinnedAsset && primaryVariant === 'original') variantOrder.push('dirty', 'cleaned');
+    else if (!pinnedAsset && primaryVariant === 'cleaned') variantOrder.push('dirty', 'original');
+    else if (!pinnedAsset) variantOrder.push('original', 'cleaned');
 
     let finalFileResult: ReturnType<typeof checkFile> | null = null;
     let fallbackUsed = false;
@@ -1019,11 +1022,6 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
           attemptedPaths: allAttempted,
         });
       }
-      if (sourceReview)
-        return res.status(404).json({
-          error: 'Screened reading copy unavailable; use the official publisher link',
-          id,
-        });
       const remoteFallbackEnabled = process.env.PUBLIC_REMOTE_FILE_FALLBACK !== 'false';
       const isEmailRecord = String(docAny.evidenceType || docAny.evidence_type || '')
         .toLowerCase()
@@ -1133,9 +1131,7 @@ router.get('/:id/file', documentFileLimiter, validate(documentIdSchema), async (
     }
 
     setContentDisposition(finalFileResult.absolutePath);
-    const verifiedAssetSha = pinnedAsset ? requestedAssetSha256 : sourceReview?.readingCopySha256;
-    if (sourceReview && !verifiedAssetSha)
-      return res.status(409).json({ error: 'Reviewed reading copy SHA-256 is unavailable', id });
+    const verifiedAssetSha = pinnedAsset ? requestedAssetSha256 : null;
     if (verifiedAssetSha) {
       let fileHandle: FileHandle | null = null;
       const closeFileHandle = async (): Promise<void> => {

@@ -1,3 +1,4 @@
+import { isKnownOriginalOnlyPublisherDocument } from '../../shared/reviewedPublisherSource.js';
 import express from 'express';
 import { searchRepository } from '../db/searchRepository.js';
 import { validate, searchSchema } from '../middleware/validate.js';
@@ -40,6 +41,11 @@ router.get('/passages/:citationId', apiRateLimiter, async (req, res, next) => {
     if (!passage) {
       return res.status(404).json({ error: 'Evidence passage not found' });
     }
+    if (isKnownOriginalOnlyPublisherDocument(passage.documentId))
+      return res
+        .status(410)
+        .setHeader('Cache-Control', 'no-store')
+        .json({ error: 'The requested archival passage is not publicly available.' });
     return res.json(passage);
   } catch (error) {
     return next(error);

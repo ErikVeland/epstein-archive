@@ -180,7 +180,7 @@ describe('documentsRoutes lineage endpoint', async () => {
     expect(response.status).toBe(404);
   });
 
-  it('serves only verified local reading-copy bytes and never falls back to the publisher', async () => {
+  it('withdraws all derivative delivery, preserves local bytes and never substitutes an original for a pin', async () => {
     const relative = 'data/reading-copies/fixture-original-separation.pdf';
     const dir = path.dirname(relative);
     await fs.mkdir(dir, { recursive: true });
@@ -200,16 +200,33 @@ describe('documentsRoutes lineage endpoint', async () => {
         },
       });
       const r = await request(buildApp()).get('/api/documents/42/file?variant=reading-copy');
-      expect(r.status).toBe(200);
-      expect(r.headers['x-archive-asset-kind']).toBe('screened-reading-copy');
-      expect(r.headers['x-evidence-asset-sha256']).toBe(copyHash);
-      await fs.writeFile(relative, Buffer.from('changed evidence copy'));
-      const stale = await request(buildApp()).get('/api/documents/42/file?variant=reading-copy');
-      expect(stale.status).toBe(409);
-      await fs.unlink(relative);
-      const missing = await request(buildApp()).get('/api/documents/42/file?variant=reading-copy');
-      expect(missing.status).toBe(404);
-      expect(missing.headers.location).toBeUndefined();
+      expect(r.status).toBe(410);
+      expect(r.headers.location).toBeUndefined();
+      expect(await fs.readFile(relative)).toEqual(bytes);
+      const pin = await request(buildApp()).get(
+        '/api/documents/42/file?variant=original&assetSha256=' + copyHash,
+      );
+      expect(pin.status).toBe(410);
+      expect(pin.headers.location).toBeUndefined();
+      const stale = await request(buildApp()).get('/api/documents/42/file?variant=dirty');
+      expect(stale.status).toBe(410);
+      const original = await request(buildApp()).get('/api/documents/42/file').redirects(0);
+      expect(original.status).toBe(302);
+      expect(original.headers.location).toBe(
+        'https://www.govinfo.gov/content/pkg/test/pdf/test.pdf',
+      );
+      for (const id of [1429932, 1429956])
+        for (const route of [
+          'pages',
+          'context',
+          'lineage',
+          'annotations',
+          'claims',
+          'redactions',
+        ]) {
+          const blocked = await request(buildApp()).get('/api/documents/' + id + '/' + route);
+          expect(blocked.status).toBe(410);
+        }
     } finally {
       await fs.rm(relative, { force: true });
     }

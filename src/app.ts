@@ -1,3 +1,4 @@
+import { sanitizeOriginalOnlyPublicOutput } from './server/utils/originalOnlyPublisher.js';
 import { buildPhotoShareMetadata } from './shared/mediaPhotoShare.js';
 import { entityShareDetails } from './shared/entityShare.js';
 import {
@@ -460,6 +461,12 @@ export class App {
 
   private initializeRoutes() {
     const router = express.Router();
+    // All legacy JSON egress routes share the same exact original-only withdrawal policy.
+    router.use((_req, res, next) => {
+      const json = res.json.bind(res);
+      res.json = (body) => json(sanitizeOriginalOnlyPublicOutput(body));
+      next();
+    });
 
     router.use('/subjects', subjectsRouter);
 
