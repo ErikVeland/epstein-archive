@@ -372,12 +372,9 @@ router.use('/:id', async (req, res, next) => {
         row?.kind === 'official_report_privacy_screened_reading_copy';
     }
     if (originalOnly) {
-      return res
-        .status(410)
-        .setHeader('Cache-Control', 'no-store')
-        .json({
-          error: 'Only the complete original publisher document is public for this record.',
-        });
+      return res.status(410).setHeader('Cache-Control', 'no-store').json({
+        error: 'Only the complete original publisher document is public for this record.',
+      });
     }
     next();
   } catch (error) {

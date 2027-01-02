@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.35 - 2027-01-02 - Official source link support
+
+### Fixes
+
+- Support catalogue-only official publisher original links without fallback to a local derivative. Distinguish publisher-attested hashes from independently verified originals and suppress unsupported content routes. Existing source records and evidence remain unchanged.
+
 ## 22.10.34 - 2027-01-02 - Review image navigation and stamps
 
 ### Fixes
