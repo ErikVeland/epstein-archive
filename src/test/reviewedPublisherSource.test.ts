@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reviewedPublisherSource } from '../shared/reviewedPublisherSource';
+import { sanitizeOriginalOnlyPublicOutput } from '../server/utils/originalOnlyPublisher';
 import { mapDocumentDetailDto, mapDocumentListItemDto } from '../server/mappers/documentsDtoMapper';
 const originalHash = 'a'.repeat(64),
   copyHash = 'b'.repeat(64);
@@ -135,6 +136,41 @@ describe('official publisher original metadata pointers', () => {
     ).toBeNull();
     expect(
       reviewedPublisherSource({ ...pointer, publisher_binary_url: null }, 999999)?.originalUrl,
+    ).toBeNull();
+  });
+});
+
+describe('original-only Zorro link across public projections', () => {
+  const pinnedHash = 'dc09c11c04140a7888626971cabc797fa6ededef98b92f7fdb62b5254b3815e8';
+  const pinnedUrl = 'https://www.nmtruthcommission.com/s/HR1_Final-Report_COMPLETE_v51.pdf';
+  const zorro = {
+    archive_record_kind: 'official_report_privacy_screened_reading_copy',
+    source_original_sha256: pinnedHash,
+    source_original_url: 'https://www.nmtruthcommission.com/meetingsandarchives',
+  };
+
+  it('preserves the verified exact original through repeated JSON boundary sanitization', () => {
+    const original = mapDocumentDetailDto({ id: 1429932, metadata: zorro, contentHash: copyHash });
+    let output = original;
+    for (let i = 0; i < 3; i++) {
+      output = sanitizeOriginalOnlyPublicOutput(output) as typeof original;
+      expect(output.reviewedSource?.originalUrl).toBe(pinnedUrl);
+      expect(output.reviewedSource?.originalSha256).toBe(pinnedHash);
+      expect(output.originalFileUrl).toBe(pinnedUrl);
+      expect(output.fileUrl).toBe(pinnedUrl);
+      expect(output.reviewedSource?.readingCopyUrl).toBe('');
+      expect(output.reviewedSource?.readingCopySha256).toBeNull();
+      expect(output.reviewedSource?.originalOnly).toBe(true);
+    }
+  });
+
+  it('does not apply the exception to another record or a different digest', () => {
+    const pointer = { ...zorro, archive_record_kind: 'official_publisher_original_link' };
+    expect(reviewedPublisherSource(pointer, 1429932)?.originalUrl).toBe(pinnedUrl);
+    expect(reviewedPublisherSource(pointer, 1429933)?.originalUrl).toBeNull();
+    expect(
+      reviewedPublisherSource({ ...pointer, source_original_sha256: originalHash }, 1429932)
+        ?.originalUrl,
     ).toBeNull();
   });
 });

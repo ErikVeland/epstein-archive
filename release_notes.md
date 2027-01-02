@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.36 - 2027-01-02 - Preserve verified Zorro original link
+
+### Fixes
+
+- Preserve the independently verified Zorro Ranch publisher PDF URL after repeated original-only metadata projection. Source hashes, original files, catalogue records and withdrawn derivatives are unchanged.
+
 ## 22.10.35 - 2027-01-02 - Official source link support
 
 ### Fixes

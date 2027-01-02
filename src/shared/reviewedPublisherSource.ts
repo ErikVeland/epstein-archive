@@ -63,12 +63,20 @@ export function reviewedPublisherSource(
   if (!metadata) return null;
   if (metadata.archive_record_kind === 'official_publisher_original_link') {
     const originalSha256 = digest(metadata.source_original_sha256);
+    // The original-only public projection changes the record kind. Keep the exact
+    // independently verified Zorro publisher PDF even after repeated projections.
+    const isPinnedZorro =
+      String(documentId) === '1429932' && originalSha256 === ZORRO_PUBLISHER_SHA;
     // Metadata-only links are deliberately never interpreted as a reading copy.
     // Only an explicit official original identity and a publisher URL can be linked.
     return {
       originalOnly: true,
       publicationUrl: officialUrl(metadata.source_original_url),
-      originalUrl: originalSha256 ? officialUrl(metadata.publisher_binary_url) : null,
+      originalUrl: originalSha256
+        ? isPinnedZorro
+          ? ZORRO_PUBLISHER_PDF
+          : officialUrl(metadata.publisher_binary_url)
+        : null,
       originalSha256,
       ...(metadata.source_original_digest_basis === 'publisher_attested'
         ? { originalDigestBasis: 'publisher_attested' as const }
