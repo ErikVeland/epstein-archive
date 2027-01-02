@@ -1,3 +1,5 @@
+import { type OriginalSourceEntityCitation } from '@shared/reviewedOriginalEntityCitations';
+import { OriginalSourceCitations } from './OriginalSourceCitations';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -72,6 +74,7 @@ export interface DocRecord {
   ingestRunId?: string | null;
   ingest_run_id?: string | null;
   entities?: DocEntityRecord[];
+  originalSourceEntities?: OriginalSourceEntityCitation[];
   entityLinksStatus?: 'reviewed' | 'not_reviewed';
   mentionedEntities?: DocEntityRecord[];
   metadata?: Record<string, unknown>;
@@ -783,10 +786,13 @@ export const DocumentModal: React.FC<Props> = ({
             case 'entities':
               return (
                 <section className={styles.documentEntities}>
-                  <h2>Entities in this document ({entities.length})</h2>
+                  <h2>
+                    Entities in this document (
+                    {entities.length + (doc.originalSourceEntities?.length ?? 0)})
+                  </h2>
                   <LqText variant="small" color="muted">
-                    Indexed mentions identify entities associated with this document, not findings
-                    of wrongdoing.
+                    Indexed reading-copy mentions and reviewed original-source references are
+                    separate; neither establishes wrongdoing.
                   </LqText>
                   {entities.length === 0 ? (
                     <p>
@@ -821,6 +827,9 @@ export const DocumentModal: React.FC<Props> = ({
                       </section>
                     ))
                   )}
+                  {doc.originalSourceEntities?.length ? (
+                    <OriginalSourceCitations citations={doc.originalSourceEntities} />
+                  ) : null}
                 </section>
               );
             case 'provenance':

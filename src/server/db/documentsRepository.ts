@@ -1,5 +1,11 @@
 import { documentsQueries } from '@epstein/db';
 import { reviewedDocumentEntityLinksSql } from './reviewedDocumentEntityLinks.js';
+import {
+  ZORRO_ORIGINAL_DOCUMENT_ID,
+  ZORRO_ORIGINAL_SHA256,
+  originalSourceEntityCandidateIds,
+  projectOriginalSourceEntityCitations,
+} from '../../shared/reviewedOriginalEntityCitations.js';
 import { getApiPool } from './connection.js';
 import { CacheKeys, queryCache } from '../cache/cacheService.js';
 import type { SharedDocumentDto } from '@shared/dto/connections';
@@ -1299,8 +1305,29 @@ export const documentsRepository = {
           ? legacyZorroLinks
           : [];
 
+    const originalSourceEntities =
+      String(docId) === ZORRO_ORIGINAL_DOCUMENT_ID &&
+      (normalizedDocument.metadata as Record<string, unknown> | undefined)
+        ?.source_original_sha256 === ZORRO_ORIGINAL_SHA256
+        ? projectOriginalSourceEntityCitations(
+            String(docId),
+            ZORRO_ORIGINAL_SHA256,
+            (
+              await getApiPool().query<{ id: string; name: string }>(
+                `SELECT id::text AS id, full_name AS name FROM entities
+               WHERE id = ANY($1::bigint[]) AND LOWER(entity_type)='person'
+                 AND COALESCE(junk_tier,'clean')='clean'
+                 AND COALESCE(quarantine_status,0)=0
+                 AND (canonical_id IS NULL OR canonical_id=id)`,
+                [originalSourceEntityCandidateIds()],
+              )
+            ).rows,
+          )
+        : [];
+
     return {
       ...normalizedDocument,
+      originalSourceEntities,
       source_collection: 'Epstein Files',
       publicEntityLinks: publicEntityLinksReviewed ? publicEntityLinks : [],
       publicEntityLinksReviewed,

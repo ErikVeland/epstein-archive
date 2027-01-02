@@ -1,3 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@client/services/apiClient';
+import {
+  originalSourceEntityCandidateIds,
+  ZORRO_ORIGINAL_DOCUMENT_ID,
+} from '@shared/reviewedOriginalEntityCitations';
+import { OriginalSourceCitations } from '@client/components/documents/OriginalSourceCitations';
+import { Link } from 'react-router-dom';
 import React from 'react';
 import Icon from '@client/components/common/Icon';
 import { FixedSizeList as List } from 'react-window';
@@ -82,8 +90,25 @@ export const EvidenceDocumentsTab: React.FC<EvidenceDocumentsTabProps> = ({
     `evidence-documents-${entityId}`,
   );
 
+  const eligible = originalSourceEntityCandidateIds().includes(entityId);
+  const { data: originalDocument } = useQuery({
+    queryKey: ['document', ZORRO_ORIGINAL_DOCUMENT_ID],
+    queryFn: () => apiClient.getDocument(ZORRO_ORIGINAL_DOCUMENT_ID),
+    enabled: eligible,
+    staleTime: 30000,
+  });
+  const sourceCitations =
+    originalDocument?.originalSourceEntities?.filter((item) => item.id === entityId) ?? [];
   return (
     <div className={s.tabContainer} data-testid="entity-modal-tab-evidence">
+      {sourceCitations.length > 0 && (
+        <section>
+          <Link to={`/documents/${ZORRO_ORIGINAL_DOCUMENT_ID}?modalTab=entities`}>
+            New Mexico Survivors Truth Commission final report
+          </Link>
+          <OriginalSourceCitations citations={sourceCitations} linkEntity={false} />
+        </section>
+      )}
       {/* FILTERS TOOLBAR */}
       <div className={s.toolbar}>
         <div className={s.searchWrapper}>

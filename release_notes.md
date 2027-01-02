@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.29 - 2027-01-02 - Original source entity citations
+
+### Improvements
+
+- Link 22 additional reviewed public identities to precise original Zorro Ranch report PDF pages, separately from the reading-copy text index and evidence pins.
+- Provide reciprocal original-source citations in entity evidence views; distinguish name mentions from adjudicated findings.
+
 ## 22.10.28 - 2027-01-02 - Original publisher identity and access
 
 ### Fixes

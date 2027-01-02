@@ -1,3 +1,8 @@
+import {
+  ZORRO_ORIGINAL_DOCUMENT_ID,
+  ZORRO_ORIGINAL_SHA256,
+  validatedOriginalSourceEntityCitations,
+} from '../../shared/reviewedOriginalEntityCitations.js';
 import type {
   DocumentDetailDto,
   DocumentListItemDto,
@@ -197,6 +202,11 @@ export const mapDocumentDetailDto = (doc: Record<string, unknown>): DocumentDeta
     ? { reviewedSource: sourceReview(doc)!, sourceHash: sourceReview(doc)!.originalSha256 }
     : {}),
   entities: mapPublishedEntityLinks(doc),
+  ...(String(doc.id) === ZORRO_ORIGINAL_DOCUMENT_ID &&
+  sourceReview(doc)?.originalSha256 === ZORRO_ORIGINAL_SHA256 &&
+  Array.isArray(doc.originalSourceEntities)
+    ? { originalSourceEntities: validatedOriginalSourceEntityCitations(doc.originalSourceEntities) }
+    : {}),
   entityLinksStatus:
     mapPublishedEntityLinks(doc).length ||
     (doc.publicEntityLinksRevisionVerified === true &&

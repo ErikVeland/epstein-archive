@@ -117,6 +117,18 @@ export const documentDetailSchema = z
         }),
       )
       .optional(),
+    originalSourceEntities: z
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          entityType: z.string(),
+          count: z.number().int().positive(),
+          pages: z.array(z.number().int().positive()),
+          context: z.string(),
+        }),
+      )
+      .optional(),
     entityLinksStatus: z.enum(['reviewed', 'not_reviewed']).optional(),
   })
   .merge(provenanceSchema);

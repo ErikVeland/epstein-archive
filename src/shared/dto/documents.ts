@@ -1,3 +1,4 @@
+import type { OriginalSourceEntityCitation } from '../reviewedOriginalEntityCitations';
 import type { ProvenanceFieldsDto } from './provenance';
 import type { ReviewedPublisherSource } from '../reviewedPublisherSource';
 
@@ -60,6 +61,7 @@ export interface PublicDocumentEntityLinkDto {
 export interface DocumentDetailDto extends ProvenanceFieldsDto {
   reviewedSource?: ReviewedPublisherSource;
   entities?: PublicDocumentEntityLinkDto[];
+  originalSourceEntities?: OriginalSourceEntityCitation[];
   entityLinksStatus?: 'reviewed' | 'not_reviewed';
   id: string;
   fileName: string;

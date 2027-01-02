@@ -1,0 +1,22 @@
+.section {
+  margin-block: var(--space-4);
+}
+.entry {
+  margin-block: var(--space-3);
+}
+.entry h4 {
+  margin-block: var(--space-1);
+}
+.entry p {
+  color: var(--text-muted);
+  margin-block: var(--space-1);
+}
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pages a {
+  color: var(--accent);
+  text-decoration: underline;
+}
