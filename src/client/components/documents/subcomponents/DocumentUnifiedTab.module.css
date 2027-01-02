@@ -334,3 +334,16 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+.originalCitationNote {
+  margin-block-end: var(--space-3);
+  padding: var(--space-3);
+  border-inline-start: 2px solid var(--accent);
+}
+.originalCitationNote p {
+  margin-block: var(--space-1);
+}
+.originalCitationNote a {
+  color: var(--accent);
+  text-decoration: underline;
+}

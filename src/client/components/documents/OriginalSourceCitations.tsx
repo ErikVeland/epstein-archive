@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  originalSourcePageUrl,
+  originalSourceViewerUrl,
   sortOriginalSourceEntityCitations,
   type OriginalSourceEntityCitation,
 } from '@shared/reviewedOriginalEntityCitations';
@@ -43,15 +43,13 @@ export function OriginalSourceCitations({
           </p>
           <div className={styles.pages}>
             {citation.pages.map((page) => (
-              <a
+              <Link
                 key={page}
-                href={originalSourcePageUrl(page)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Open original report, PDF page ${page}`}
+                to={originalSourceViewerUrl(page)}
+                aria-label={`Open report viewer, original PDF page ${page}`}
               >
                 p. {page}
-              </a>
+              </Link>
             ))}
           </div>
         </article>

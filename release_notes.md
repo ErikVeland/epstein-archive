@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.10.31 - 2027-01-02 - Internal original-page citation navigation
+
+### Fixes
+
+- Original-source citation links open the matching page in the same-site document viewer, explicitly distinguishing the archive reading copy from the original and offering the exact publisher page action.
+
 ## 22.10.30 - 2027-01-02 - Unified original-source people citations
 
 ### Improvements

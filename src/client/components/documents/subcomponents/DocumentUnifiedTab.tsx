@@ -1,3 +1,8 @@
+import {
+  originalSourcePageUrl,
+  ZORRO_ORIGINAL_DOCUMENT_ID,
+  ZORRO_ORIGINAL_SHA256,
+} from '@shared/reviewedOriginalEntityCitations';
 import React, { useState, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -161,6 +166,26 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
 
   const urlParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const urlViewMode = urlParams.get('viewMode') as ViewMode | null;
+  const originalPageValue = Number(urlParams.get('page'));
+  const originalCitationPage =
+    urlParams.get('sourceCitation') === 'original' &&
+    id === ZORRO_ORIGINAL_DOCUMENT_ID &&
+    doc.reviewedSource?.originalSha256 === ZORRO_ORIGINAL_SHA256 &&
+    Number.isInteger(originalPageValue) &&
+    originalPageValue >= 1 &&
+    originalPageValue <= 332
+      ? originalPageValue
+      : null;
+  const sourceCoverage =
+    originalCitationPage === null
+      ? null
+      : Array.isArray(doc.metadata?.partial_source_pages) &&
+          doc.metadata.partial_source_pages.includes(originalCitationPage)
+        ? 'Selected excerpts only in the archive reading copy.'
+        : Array.isArray(doc.metadata?.retained_source_pages) &&
+            doc.metadata.retained_source_pages.includes(originalCitationPage)
+          ? 'This page position contains text in the archive reading copy.'
+          : 'This page is withheld from the archive reading copy.';
 
   // Internal state
   const [_isReadingMode, _setIsReadingMode] = useState(false);
@@ -400,6 +425,27 @@ export const DocumentUnifiedTab: React.FC<DocumentUnifiedTabProps> = ({
     <Box className={styles.root}>
       {renderViewModeToolbar()}
       <Box className={styles.contentArea}>
+        {originalCitationPage !== null && (
+          <section
+            className={styles.originalCitationNote}
+            aria-label="Original source page citation"
+          >
+            <LqText as="p" variant="body" weight="semibold">
+              Original PDF page {originalCitationPage}
+            </LqText>
+            <LqText as="p" variant="small" color="muted">
+              {sourceCoverage} The PDF below is the separate archive reading copy, not the complete
+              publisher original.
+            </LqText>
+            <a
+              href={originalSourcePageUrl(originalCitationPage)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open complete original at publisher · p. {originalCitationPage}
+            </a>
+          </section>
+        )}
         {reviewedEdition && (
           <LqText variant="small" color="muted" className={styles.reviewedEditionNote}>
             Archive reading copy

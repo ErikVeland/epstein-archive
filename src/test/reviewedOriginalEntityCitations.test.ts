@@ -3,6 +3,7 @@ import {
   originalSourceEntityCandidateIds,
   projectOriginalSourceEntityCitations,
   originalSourcePageUrl,
+  originalSourceViewerUrl,
   ZORRO_ORIGINAL_DOCUMENT_ID,
   ZORRO_ORIGINAL_SHA256,
   validatedOriginalSourceEntityCitations,
@@ -69,6 +70,11 @@ describe('reviewed original-publisher page references', () => {
     ).toBe(true);
     expect(() => originalSourcePageUrl(333)).toThrow();
     expect(() => originalSourcePageUrl(0)).toThrow();
+    expect(originalSourceViewerUrl(88)).toBe(
+      '/documents/1429932?modalTab=viewer&viewMode=pdf&page=88&sourceCitation=original',
+    );
+    expect(() => originalSourceViewerUrl(333)).toThrow();
+    expect(() => originalSourceViewerUrl(0)).toThrow();
   });
   it('fails closed on original drift, document mismatch, identity drift, and duplicates', () => {
     expect(projectOriginalSourceEntityCitations('999', ZORRO_ORIGINAL_SHA256, identities)).toEqual(

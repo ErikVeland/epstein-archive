@@ -356,3 +356,9 @@ export function originalSourcePageUrl(page: number): string {
   if (!Number.isInteger(page) || page < 1 || page > 332) throw new Error('Invalid source page');
   return ZORRO_ORIGINAL_URL + '#page=' + page;
 }
+
+/** Same-site document reader route; the external publisher action remains separate. */
+export function originalSourceViewerUrl(page: number): string {
+  if (!Number.isInteger(page) || page < 1 || page > 332) throw new Error('Invalid source page');
+  return `/documents/${ZORRO_ORIGINAL_DOCUMENT_ID}?modalTab=viewer&viewMode=pdf&page=${page}&sourceCitation=original`;
+}
