@@ -1,5 +1,12 @@
 # Release Notes
 
+## 22.10.30 - 2027-01-02 - Unified original-source people citations
+
+### Improvements
+
+- Display all 29 reviewed Zorro Ranch public identities in a single deduplicated People list, ordered by comparable original-publisher complete-name and explicit alias matches, with all original-page links.
+- Preserve the separate existing reading-copy text index and evidence pins without presenting a competing count.
+
 ## 22.10.29 - 2027-01-02 - Original source entity citations
 
 ### Improvements

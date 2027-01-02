@@ -33,16 +33,29 @@ const identities = [
   'Sarah Kellen',
   'Nadia Marcinkova',
   'Jean Luc Brunel',
+  'Jeffrey Epstein',
+  'Ghislaine Maxwell',
+  'Bill Richardson',
+  'Woody Allen',
+  'Peter Thiel',
+  'Reid Hoffman',
+  'Michael Bay',
 ].map((name, i) => ({ id: ids[i], name }));
 describe('reviewed original-publisher page references', () => {
-  it('binds all 22 distinct canonical identities to exact immutable original source and locators', () => {
+  it('binds all 29 distinct canonical identities to exact immutable original source and locators', () => {
     const links = projectOriginalSourceEntityCitations(
       ZORRO_ORIGINAL_DOCUMENT_ID,
       ZORRO_ORIGINAL_SHA256,
       identities,
     );
-    expect(links).toHaveLength(22);
-    expect(new Set(links.map((x) => x.id)).size).toBe(22);
+    expect(links).toHaveLength(29);
+    expect(links.slice(0, 4).map((x) => [x.name, x.count])).toEqual([
+      ['Jeffrey Epstein', 110],
+      ['Gary King', 46],
+      ['Bill Richardson', 37],
+      ['Ghislaine Maxwell', 37],
+    ]);
+    expect(new Set(links.map((x) => x.id)).size).toBe(29);
     expect(links.find((x) => x.id === '9')).toMatchObject({
       count: 21,
       pages: [33, 88, 89, 90, 114, 118, 127, 231, 242, 243],
@@ -99,8 +112,8 @@ describe('reviewed original-publisher page references', () => {
       publicEntityLinks: [{ id: '1', name: 'Jeffrey Epstein', entityType: 'Person', mentions: 48 }],
     });
     expect(dto.entities).toHaveLength(1);
-    expect(dto.originalSourceEntities).toHaveLength(22);
-    expect(documentDetailSchema.parse(dto).originalSourceEntities).toHaveLength(22);
+    expect(dto.originalSourceEntities).toHaveLength(29);
+    expect(documentDetailSchema.parse(dto).originalSourceEntities).toHaveLength(29);
     expect(mapDocumentDetailDto({ ...dto, id: '999' }).originalSourceEntities).toBeUndefined();
   });
 });

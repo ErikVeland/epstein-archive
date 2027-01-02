@@ -783,16 +783,30 @@ export const DocumentModal: React.FC<Props> = ({
                   setViewMode={setViewMode}
                 />
               );
-            case 'entities':
+            case 'entities': {
+              const sourceCitations = doc.originalSourceEntities ?? [];
+              const sourceIds = new Set(sourceCitations.map((citation) => citation.id));
+              const uncitedPeople = entities
+                .filter((entity) => !sourceIds.has(String(entity.id)))
+                .map((entity) => ({ id: String(entity.id), name: entity.name! }));
+              if (sourceCitations.length) {
+                return (
+                  <section className={styles.documentEntities}>
+                    <h2>Entities in this document ({sourceIds.size + uncitedPeople.length})</h2>
+                    <OriginalSourceCitations
+                      citations={sourceCitations}
+                      unifiedPeople
+                      uncitedPeople={uncitedPeople}
+                    />
+                  </section>
+                );
+              }
               return (
                 <section className={styles.documentEntities}>
-                  <h2>
-                    Entities in this document (
-                    {entities.length + (doc.originalSourceEntities?.length ?? 0)})
-                  </h2>
+                  <h2>Entities in this document ({entities.length})</h2>
                   <LqText variant="small" color="muted">
-                    Indexed reading-copy mentions and reviewed original-source references are
-                    separate; neither establishes wrongdoing.
+                    Indexed reading-copy mentions identify associated entities, not findings of
+                    wrongdoing.
                   </LqText>
                   {entities.length === 0 ? (
                     <p>
@@ -827,11 +841,9 @@ export const DocumentModal: React.FC<Props> = ({
                       </section>
                     ))
                   )}
-                  {doc.originalSourceEntities?.length ? (
-                    <OriginalSourceCitations citations={doc.originalSourceEntities} />
-                  ) : null}
                 </section>
               );
+            }
             case 'provenance':
               return <ProvenancePanel document={doc as ProvenanceDocument} />;
             case 'assets':

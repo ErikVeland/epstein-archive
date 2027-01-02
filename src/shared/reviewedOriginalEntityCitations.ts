@@ -229,7 +229,92 @@ const reviewed: ReviewedCitation[] = [
     context:
       'Named in the Commission report; context varies by page. A mention does not establish wrongdoing.',
   },
+  {
+    id: '1',
+    canonicalName: 'Jeffrey Epstein',
+    name: 'Jeffrey Epstein',
+    entityType: 'Person',
+    count: 110,
+    pages: [
+      1, 3, 4, 6, 7, 12, 14, 16, 17, 20, 29, 30, 31, 36, 42, 43, 44, 45, 59, 67, 69, 70, 72, 79, 82,
+      85, 90, 92, 95, 99, 110, 113, 133, 142, 151, 156, 172, 175, 176, 180, 191, 193, 194, 195, 196,
+      199, 200, 201, 221, 224, 226, 228, 229, 235, 237, 244, 246, 249, 258, 259, 260, 263, 264, 266,
+      269, 270, 274, 275, 278, 288, 289, 293, 297, 298, 310, 319, 320, 323, 324, 325,
+    ],
+    context: 'Subject of the Commission report; source pages are literal full-name references.',
+  },
+  {
+    id: '2',
+    canonicalName: 'Ghislaine Maxwell',
+    name: 'Ghislaine Maxwell',
+    entityType: 'Person',
+    count: 37,
+    pages: [
+      6, 33, 39, 47, 63, 65, 70, 78, 79, 102, 105, 107, 114, 127, 133, 175, 182, 197, 206, 208, 221,
+      259, 274, 277, 278, 281, 294, 296, 299, 301,
+    ],
+    context: 'Named in the Commission report; the citations identify exact full-name occurrences.',
+  },
+  {
+    id: '7',
+    canonicalName: 'Bill Richardson',
+    name: 'Bill Richardson',
+    entityType: 'Person',
+    count: 37,
+    pages: [
+      26, 27, 32, 33, 36, 37, 82, 88, 127, 146, 177, 178, 224, 226, 227, 228, 230, 236, 237, 240,
+    ],
+    context:
+      'Former New Mexico governor; source references include official and historical context.',
+  },
+  {
+    id: '13764',
+    canonicalName: 'Woody Allen',
+    name: 'Woody Allen',
+    entityType: 'Person',
+    count: 11,
+    pages: [36, 82, 88, 91, 99, 238],
+    context: 'Page 88 includes reported witness recollections, not an adjudicated finding.',
+  },
+  {
+    id: '19',
+    canonicalName: 'Peter Thiel',
+    name: 'Peter Thiel',
+    entityType: 'Person',
+    count: 1,
+    pages: [87],
+    context:
+      'Page 87 reports group plans to visit or confirmed stays, not an individual visit finding.',
+  },
+  {
+    id: '10707',
+    canonicalName: 'Reid Hoffman',
+    name: 'Reid Hoffman',
+    entityType: 'Person',
+    count: 1,
+    pages: [87],
+    context:
+      'Page 87 reports group plans to visit or confirmed stays, not an individual visit finding.',
+  },
+  {
+    id: '565638',
+    canonicalName: 'Michael Bay',
+    name: 'Michael Bay',
+    entityType: 'Person',
+    count: 1,
+    pages: [88],
+    context: 'Reported witness recollection on page 88; not an adjudicated finding.',
+  },
 ];
+/** One comparable original-source count per canonical identity; stable deterministic ordering. */
+export function sortOriginalSourceEntityCitations(
+  citations: OriginalSourceEntityCitation[],
+): OriginalSourceEntityCitation[] {
+  const byId = new Map(citations.map((citation) => [citation.id, citation]));
+  return Array.from(byId.values()).sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id),
+  );
+}
 export function originalSourceEntityCandidateIds(): string[] {
   return reviewed.map((x) => x.id);
 }
@@ -240,9 +325,11 @@ export function projectOriginalSourceEntityCitations(
 ): OriginalSourceEntityCitation[] {
   if (documentId !== ZORRO_ORIGINAL_DOCUMENT_ID || originalSha !== ZORRO_ORIGINAL_SHA256) return [];
   const identitiesById = new Map(identities.map((x) => [x.id, x.name]));
-  return reviewed
-    .filter((x) => identitiesById.get(x.id) === x.canonicalName)
-    .map(({ canonicalName: _canonicalName, ...x }) => x);
+  return sortOriginalSourceEntityCitations(
+    reviewed
+      .filter((x) => identitiesById.get(x.id) === x.canonicalName)
+      .map(({ canonicalName: _canonicalName, ...x }) => x),
+  );
 }
 /** Only reconstruct the reviewed manifest; never pass caller-supplied context or offsets through the DTO. */
 export function validatedOriginalSourceEntityCitations(
@@ -260,7 +347,9 @@ export function validatedOriginalSourceEntityCitations(
       .filter((value) => reviewed.some((x) => x.id === value.id && x.name === value.name))
       .map((value) => value.id),
   );
-  return reviewed.filter((x) => ids.has(x.id)).map(({ canonicalName: _canonicalName, ...x }) => x);
+  return sortOriginalSourceEntityCitations(
+    reviewed.filter((x) => ids.has(x.id)).map(({ canonicalName: _canonicalName, ...x }) => x),
+  );
 }
 /** PDF fragment is a physical source-page locator, not a website hash route. */
 export function originalSourcePageUrl(page: number): string {
